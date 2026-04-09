@@ -5,7 +5,36 @@ import { useDashboard, useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, PriorityBadge, FindingIdBadge, TechniqueBadge, SectionHeading } from '../Primitives'
 import { getSeverityTokens, timelineToSeverity } from '../../../lib/severity'
 import { cn } from '../../../lib/utils'
-import type { SortField } from '../../../types'
+import type { SortField, Priority, Severity } from '../../../types'
+
+const TIMELINE_STYLES: Record<string, string> = {
+  '0–30 days':   'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
+  '30–90 days':  'text-[#f97316] bg-[#1c1002] border-[#7c2d12]',
+  '90–180 days': 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]',
+}
+
+function TimelineChip({ timeline }: { timeline: string }) {
+  const cls = TIMELINE_STYLES[timeline] ?? 'text-[#8fa3c8] bg-[#111b2e] border-[#1c2d47]'
+  return (
+    <span className={cn('inline-flex items-center font-mono text-[8px] font-bold px-1.5 py-0.5 rounded-[2px] border whitespace-nowrap', cls)}>
+      {timeline}
+    </span>
+  )
+}
+
+function OwnerChip({ owner, onClick }: { owner: string; onClick?: () => void }) {
+  const abbr = owner.split(' ').map(w => w[0]).join('').slice(0, 4).toUpperCase()
+  return (
+    <button
+      onClick={onClick}
+      title={`Filter by: ${owner}`}
+      className="inline-flex items-center gap-1 bg-[#0a1220] border border-[#1c2d47] rounded-[3px] px-1.5 py-0.5 hover:border-[#2563eb] hover:bg-[#0f1c30] transition-all group"
+    >
+      <span className="font-mono text-[7px] text-[#4f6a96] font-bold group-hover:text-[#93c5fd]">{abbr}</span>
+      <span className="text-[9px] text-[#8fa3c8] group-hover:text-[#f0f4ff] truncate max-w-[80px]">{owner}</span>
+    </button>
+  )
+}
 
 export function FindingsSection() {
   const { findingFilters, findingSort, actionPlan } = useDashboard()
@@ -13,7 +42,7 @@ export function FindingsSection() {
   const [localSearch, setLocalSearch] = useState('')
 
   const tactics = useMemo(() => getDistinctTactics(), [])
-  const owners = useMemo(() => getDistinctOwners(), [])
+  const owners  = useMemo(() => getDistinctOwners(), [])
 
   const filteredFindings = useMemo(() => {
     const withSearch = { ...findingFilters, search: localSearch || findingFilters.search }
@@ -25,120 +54,154 @@ export function FindingsSection() {
     dispatch({ type: 'SET_FINDING_SORT', field, direction: dir })
   }
 
-  function SortIcon({ field }: { field: SortField }) {
-    if (findingSort.field !== field) return <span className="text-[#2d4268] ml-0.5">↕</span>
-    return <span className="text-[#3b82f6] ml-0.5">{findingSort.direction === 'asc' ? '↑' : '↓'}</span>
+  function toggleSeverity(sev: Severity) {
+    const current = findingFilters.severity
+    const next = current.includes(sev) ? current.filter(s => s !== sev) : [...current, sev]
+    dispatch({ type: 'SET_FINDING_FILTERS', filters: { severity: next } })
   }
 
-  const COLS: { label: string; field: SortField; width?: string }[] = [
-    { label: 'ID', field: 'id', width: 'w-[80px]' },
-    { label: 'Finding', field: 'title' },
-    { label: 'Severity', field: 'severity', width: 'w-[90px]' },
-    { label: 'Tactic', field: 'tactic', width: 'w-[130px]' },
-    { label: 'Technique', field: 'technique', width: 'w-[120px]' },
-    { label: 'Score', field: 'score', width: 'w-[60px]' },
-    { label: 'Owner', field: 'owner', width: 'w-[120px]' },
-    { label: 'Timeline', field: 'timeline', width: 'w-[110px]' },
-    { label: 'Plan', field: 'id', width: 'w-[90px]' },
-  ]
+  function togglePriority(pri: Priority) {
+    const current = findingFilters.priority
+    const next = current.includes(pri) ? current.filter(p => p !== pri) : [...current, pri]
+    dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: next } })
+  }
+
+  function SortIcon({ field }: { field: SortField }) {
+    if (findingSort.field !== field) return <span className="text-[#2d4268] ml-0.5 text-[8px]">↕</span>
+    return <span className="text-[#3b82f6] ml-0.5 text-[8px]">{findingSort.direction === 'asc' ? '↑' : '↓'}</span>
+  }
+
+  const hasFilters = findingFilters.severity.length > 0 || findingFilters.priority.length > 0
+    || findingFilters.tactic || findingFilters.owner || localSearch
+
+  const p0Count   = REPORT.findings.filter(f => f.priority === 'P0').length
+  const p1Count   = REPORT.findings.filter(f => f.priority === 'P1').length
+  const p2Count   = REPORT.findings.filter(f => f.priority === 'P2').length
 
   return (
     <section id="section-findings" className="mb-10">
       <SectionHeading
         number={5}
         title="Findings"
-        subtitle={`${filteredFindings.length} of ${REPORT.findings.length} findings shown`}
+        subtitle={`${filteredFindings.length} of ${REPORT.findings.length} findings · ${Object.keys(actionPlan).length} in action plan`}
       />
 
-      {/* Filter bar */}
-      <div className="flex flex-wrap gap-2 mb-4">
-        {/* Search input */}
-        <div className="flex items-center gap-2 bg-[#111b2e] border border-[#1c2d47] rounded-[3px] px-3 py-1.5 flex-1 min-w-[200px]">
-          <span className="text-[#4f6a96] text-[12px]">⌕</span>
-          <input
-            type="text"
-            placeholder="Search findings…"
-            value={localSearch}
-            onChange={e => setLocalSearch(e.target.value)}
-            className="bg-transparent text-[12px] text-[#f0f4ff] placeholder:text-[#4f6a96] outline-none flex-1"
-          />
-          {localSearch && (
-            <button onClick={() => setLocalSearch('')} className="text-[#4f6a96] hover:text-[#f0f4ff] text-[10px]">✕</button>
+      {/* ── Filter bar ─────────────────────────────────── */}
+      <div className="space-y-2 mb-4">
+        {/* Row 1: search + tactic + owner + clear */}
+        <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 bg-[#111b2e] border border-[#1c2d47] rounded-[3px] px-3 py-1.5 flex-1 min-w-[180px]">
+            <span className="text-[#4f6a96] text-[12px]">⌕</span>
+            <input
+              type="text"
+              placeholder="Search findings, owners, tactics…"
+              value={localSearch}
+              onChange={e => setLocalSearch(e.target.value)}
+              className="bg-transparent text-[12px] text-[#f0f4ff] placeholder:text-[#4f6a96] outline-none flex-1"
+            />
+            {localSearch && (
+              <button onClick={() => setLocalSearch('')} className="text-[#4f6a96] hover:text-[#f0f4ff] text-[10px]">✕</button>
+            )}
+          </div>
+          <select
+            value={findingFilters.tactic}
+            onChange={e => dispatch({ type: 'SET_FINDING_FILTERS', filters: { tactic: e.target.value } })}
+            className="bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#8fa3c8] px-2 py-1.5 outline-none hover:border-[#243552]"
+          >
+            <option value="">All Tactics</option>
+            {tactics.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select
+            value={findingFilters.owner}
+            onChange={e => dispatch({ type: 'SET_FINDING_FILTERS', filters: { owner: e.target.value } })}
+            className="bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#8fa3c8] px-2 py-1.5 outline-none hover:border-[#243552]"
+          >
+            <option value="">All Owners</option>
+            {owners.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+          {hasFilters && (
+            <button
+              onClick={() => { dispatch({ type: 'CLEAR_FINDING_FILTERS' }); setLocalSearch('') }}
+              className="px-3 py-1.5 text-[10px] text-[#3b82f6] hover:text-[#93c5fd] border border-[#1e4da6] rounded-[3px] transition-colors whitespace-nowrap"
+            >
+              Clear filters
+            </button>
           )}
         </div>
 
-        {/* Severity chips */}
-        <div className="flex items-center gap-1">
-          {(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const).map(sev => {
+        {/* Row 2: priority chips + severity chips */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[9px] text-[#4f6a96] font-mono uppercase tracking-widest mr-1">Priority</span>
+          {([['P0', p0Count, 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]', 'bg-[#3f0d12] border-[#dc2626]'],
+             ['P1', p1Count, 'text-[#f97316] bg-[#1c1002] border-[#7c2d12]', 'bg-[#3a1f08] border-[#ea580c]'],
+             ['P2', p2Count, 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]', 'bg-[#35280c] border-[#d97706]'],
+          ] as [Priority, number, string, string][]).map(([pri, count, baseCls, activeCls]) => {
+            const active = findingFilters.priority.includes(pri)
+            return (
+              <button
+                key={pri}
+                onClick={() => togglePriority(pri)}
+                className={cn(
+                  'flex items-center gap-1 px-2 py-1 rounded-[3px] border text-[9px] font-bold transition-all',
+                  active ? `${baseCls} ${activeCls.split(' ')[0]} ${activeCls.split(' ')[1]}` : `${baseCls} opacity-60 hover:opacity-100`
+                )}
+              >
+                {pri} <span className="opacity-70">({count})</span>
+                {active && <span className="ml-0.5 text-[7px] opacity-60">✕</span>}
+              </button>
+            )
+          })}
+
+          <span className="text-[9px] text-[#4f6a96] font-mono uppercase tracking-widest mx-1 pl-2 border-l border-[#1c2d47]">Severity</span>
+          {(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as Severity[]).map(sev => {
             const t = getSeverityTokens(sev)
             const active = findingFilters.severity.includes(sev)
+            const count = REPORT.findings.filter(f => f.severity === sev).length
             return (
               <button
                 key={sev}
-                onClick={() => {
-                  const current = findingFilters.severity
-                  const next = active ? current.filter(s => s !== sev) : [...current, sev]
-                  dispatch({ type: 'SET_FINDING_FILTERS', filters: { severity: next } })
-                }}
+                onClick={() => toggleSeverity(sev)}
                 className={cn(
-                  'px-2.5 py-1 rounded-[3px] border text-[9px] font-bold uppercase tracking-widest transition-all',
+                  'flex items-center gap-1 px-2 py-1 rounded-[3px] border text-[9px] font-bold uppercase tracking-widest transition-all',
                   active ? `${t.pillBg} ${t.pillBorder} ${t.pill}` : 'bg-[#111b2e] border-[#1c2d47] text-[#4f6a96] hover:border-[#243552]'
                 )}
               >
-                {sev}
+                {sev} <span className="opacity-60">({count})</span>
+                {active && <span className="ml-0.5 text-[7px] opacity-60">✕</span>}
               </button>
             )
           })}
         </div>
-
-        {/* Tactic filter */}
-        <select
-          value={findingFilters.tactic}
-          onChange={e => dispatch({ type: 'SET_FINDING_FILTERS', filters: { tactic: e.target.value } })}
-          className="bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#8fa3c8] px-2 py-1.5 outline-none hover:border-[#243552]"
-        >
-          <option value="">All Tactics</option>
-          {tactics.map(t => <option key={t} value={t}>{t}</option>)}
-        </select>
-
-        {/* Owner filter */}
-        <select
-          value={findingFilters.owner}
-          onChange={e => dispatch({ type: 'SET_FINDING_FILTERS', filters: { owner: e.target.value } })}
-          className="bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#8fa3c8] px-2 py-1.5 outline-none hover:border-[#243552]"
-        >
-          <option value="">All Owners</option>
-          {owners.map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
-
-        {/* Clear */}
-        {(findingFilters.severity.length > 0 || findingFilters.tactic || findingFilters.owner || localSearch) && (
-          <button
-            onClick={() => { dispatch({ type: 'CLEAR_FINDING_FILTERS' }); setLocalSearch('') }}
-            className="px-3 py-1.5 text-[10px] text-[#3b82f6] hover:text-[#93c5fd] border border-[#1e4da6] rounded-[3px] transition-colors"
-          >
-            Clear filters
-          </button>
-        )}
       </div>
 
-      {/* Table */}
-      <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md overflow-hidden">
+      {/* ── Table ─────────────────────────────────────── */}
+      <div className="bg-[#0a1020] border border-[#1c2d47] rounded-md overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse">
+          <table className="w-full min-w-[860px] border-collapse">
             <thead>
-              <tr className="bg-[#111b2e] border-b border-[#243552]">
-                {COLS.map(col => (
+              <tr className="bg-[#0d1424] border-b border-[#243552]">
+                {([
+                  { label: 'ID',       field: 'id'       as SortField, w: 'w-[72px]'  },
+                  { label: 'Priority', field: 'id'       as SortField, w: 'w-[70px]'  },
+                  { label: 'Finding',  field: 'title'    as SortField, w: ''          },
+                  { label: 'Sev',      field: 'severity' as SortField, w: 'w-[78px]'  },
+                  { label: 'Score',    field: 'score'    as SortField, w: 'w-[56px]'  },
+                  { label: 'Tactic',   field: 'tactic'   as SortField, w: 'w-[120px]' },
+                  { label: 'Owner',    field: 'owner'    as SortField, w: 'w-[140px]' },
+                  { label: 'Timeline', field: 'timeline' as SortField, w: 'w-[100px]' },
+                  { label: 'Plan',     field: 'id'       as SortField, w: 'w-[72px]'  },
+                ]).map(col => (
                   <th
-                    key={col.field + col.label}
-                    onClick={() => toggleSort(col.field)}
+                    key={col.label}
+                    onClick={() => col.label !== 'Priority' && col.label !== 'Plan' ? toggleSort(col.field) : undefined}
                     className={cn(
-                      'px-3 py-2 text-left font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest cursor-pointer hover:text-[#8fa3c8] whitespace-nowrap select-none',
-                      col.width
+                      'px-3 py-2 text-left font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest whitespace-nowrap select-none',
+                      col.label !== 'Priority' && col.label !== 'Plan' && 'cursor-pointer hover:text-[#8fa3c8]',
+                      col.w
                     )}
                   >
                     {col.label}
-                    {col.label !== 'Plan' && <SortIcon field={col.field} />}
+                    {col.label !== 'Priority' && col.label !== 'Plan' && <SortIcon field={col.field} />}
                   </th>
                 ))}
               </tr>
@@ -146,7 +209,7 @@ export function FindingsSection() {
             <tbody>
               {filteredFindings.length === 0 && (
                 <tr>
-                  <td colSpan={COLS.length} className="px-4 py-12 text-center">
+                  <td colSpan={9} className="px-4 py-12 text-center">
                     <p className="text-[12px] text-[#4f6a96]">No findings match the current filters</p>
                     <button
                       onClick={() => { dispatch({ type: 'CLEAR_FINDING_FILTERS' }); setLocalSearch('') }}
@@ -157,53 +220,79 @@ export function FindingsSection() {
                   </td>
                 </tr>
               )}
-              {filteredFindings.map((finding, i) => {
+              {filteredFindings.map((finding) => {
                 const t = getSeverityTokens(finding.severity)
-                const tl = timelineToSeverity(finding.timeline)
-                const tlT = getSeverityTokens(tl)
                 const isInPlan = !!actionPlan[finding.id]
+                const hasRecs = finding.linkedRecommendations.length > 0
                 return (
                   <tr
                     key={finding.id}
                     onClick={() => dispatch({ type: 'SELECT_FINDING', id: finding.id })}
                     className={cn(
-                      'border-b border-[#1c2d47] last:border-b-0 cursor-pointer transition-colors hover:bg-[#162038]',
-                      i % 2 === 0 ? 'bg-[#0d1424]' : 'bg-[#080d1a]',
-                      finding.severity === 'CRITICAL' ? 'bg-[rgba(127,29,29,0.06)]' :
-                      finding.severity === 'HIGH' ? 'bg-[rgba(124,45,18,0.04)]' : ''
+                      'border-b border-[#1c2d47] last:border-b-0 cursor-pointer transition-colors hover:bg-[#111e34]',
+                      finding.severity === 'CRITICAL' ? 'bg-[rgba(127,29,29,0.08)]' :
+                      finding.severity === 'HIGH'     ? 'bg-[rgba(124,45,18,0.05)]' : 'bg-transparent'
                     )}
+                    style={{ borderLeft: `3px solid ${finding.severity === 'CRITICAL' ? '#dc262622' : finding.severity === 'HIGH' ? '#ea580c22' : '#1c2d47'}` }}
                   >
-                    <td className="px-3 py-2.5 w-[80px]">
+                    {/* ID */}
+                    <td className="px-3 py-2.5">
                       <FindingIdBadge id={finding.id} />
                     </td>
+
+                    {/* Priority */}
                     <td className="px-3 py-2.5">
-                      <p className="text-[12px] text-[#f0f4ff] max-w-[220px] truncate" title={finding.title}>
-                        {finding.title}
-                      </p>
+                      <PriorityBadge priority={finding.priority} />
                     </td>
-                    <td className="px-3 py-2.5 w-[90px]">
+
+                    {/* Finding title + rec badge */}
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-start gap-2 min-w-0">
+                        <p className="text-[11px] text-[#f0f4ff] leading-snug max-w-[220px] line-clamp-2" title={finding.title}>
+                          {finding.title}
+                        </p>
+                        {hasRecs && (
+                          <span className="shrink-0 font-mono text-[7px] text-[#3b82f6] bg-[#0a1a3a] border border-[#1e4da6] rounded-[2px] px-1 py-0.5 mt-0.5">
+                            {finding.linkedRecommendations[0]}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Severity */}
+                    <td className="px-3 py-2.5">
                       <SeverityBadge severity={finding.severity} size="sm" />
                     </td>
-                    <td className="px-3 py-2.5 w-[130px]">
-                      <p className="text-[10px] text-[#8fa3c8] truncate max-w-[120px]" title={finding.tactic}>{finding.tactic}</p>
-                    </td>
-                    <td className="px-3 py-2.5 w-[120px]">
-                      <TechniqueBadge id={finding.technique} />
-                    </td>
-                    <td className="px-3 py-2.5 w-[60px]">
+
+                    {/* Score */}
+                    <td className="px-3 py-2.5">
                       <span className={cn('font-mono font-bold text-[12px]', t.textBright)}>{finding.score}</span>
                     </td>
-                    <td className="px-3 py-2.5 w-[120px]">
-                      <p className="text-[11px] text-[#8fa3c8] truncate max-w-[110px]" title={finding.owner}>{finding.owner}</p>
+
+                    {/* Tactic */}
+                    <td className="px-3 py-2.5">
+                      <p className="text-[9px] text-[#8fa3c8] truncate max-w-[110px]" title={finding.tactic}>{finding.tactic}</p>
                     </td>
-                    <td className="px-3 py-2.5 w-[110px]">
-                      <span className={cn('text-[10px] font-semibold', tlT.textBright)}>{finding.timeline}</span>
+
+                    {/* Owner chip */}
+                    <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
+                      <OwnerChip
+                        owner={finding.owner}
+                        onClick={() => dispatch({ type: 'SET_FINDING_FILTERS', filters: { owner: finding.owner } })}
+                      />
                     </td>
-                    <td className="px-3 py-2.5 w-[90px]" onClick={e => e.stopPropagation()}>
+
+                    {/* Timeline chip */}
+                    <td className="px-3 py-2.5">
+                      <TimelineChip timeline={finding.timeline} />
+                    </td>
+
+                    {/* Plan toggle */}
+                    <td className="px-3 py-2.5" onClick={e => e.stopPropagation()}>
                       <button
-                        onClick={(e) => { e.stopPropagation(); dispatch({ type: 'TOGGLE_ACTION_PLAN', findingId: finding.id }) }}
+                        onClick={() => dispatch({ type: 'TOGGLE_ACTION_PLAN', findingId: finding.id })}
                         className={cn(
-                          'px-2 py-1 rounded-[3px] border text-[9px] font-semibold transition-all',
+                          'px-2 py-1 rounded-[3px] border text-[9px] font-semibold transition-all whitespace-nowrap',
                           isInPlan
                             ? 'bg-[#03160a] text-[#22c55e] border-[#14532d]'
                             : 'bg-[#0d1424] text-[#4f6a96] border-[#1c2d47] hover:border-[#1e4da6] hover:text-[#93c5fd]'
@@ -221,11 +310,11 @@ export function FindingsSection() {
       </div>
 
       <div className="mt-2 flex items-center justify-between">
-        <p className="text-[10px] text-[#4f6a96]">
-          Showing {filteredFindings.length} findings · Click any row for full detail · Sort by column headers
+        <p className="text-[9px] text-[#4f6a96]">
+          Showing {filteredFindings.length} of {REPORT.findings.length} · Click row for full detail · Click owner chip to filter · Sort by column headers
         </p>
-        <p className="text-[10px] text-[#4f6a96]">
-          {Object.keys(actionPlan).length} in action plan
+        <p className="text-[9px] text-[#4f6a96]">
+          {Object.keys(actionPlan).length} of {REPORT.findings.length} in action plan
         </p>
       </div>
     </section>

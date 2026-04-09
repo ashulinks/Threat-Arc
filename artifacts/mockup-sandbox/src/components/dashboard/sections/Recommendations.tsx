@@ -1,28 +1,71 @@
 import { useDashboard, useDispatch } from '../../../store/DashboardStore'
 import { REPORT } from '../../../lib/data'
-import { SectionHeading, PriorityBadge, FindingIdBadge } from '../Primitives'
+import { SectionHeading, PriorityBadge, FindingIdBadge, SeverityBadge } from '../Primitives'
 import { cn } from '../../../lib/utils'
 import type { Priority } from '../../../types'
 
-const PRIORITY_LABELS: Record<Priority, string> = {
-  P0: 'Immediate (0–30 days)',
-  P1: 'Short-term (30–90 days)',
-  P2: 'Mid-term (90–180 days)',
+const PRIORITY_META: Record<Priority, { label: string; border: string; tab: string; activeTab: string; bar: string; summaryBg: string }> = {
+  P0: { label: 'Immediate — 0–30 days',   border: '#dc2626', tab: 'hover:text-[#ef4444]', activeTab: 'border-b-[#ef4444] text-[#ef4444] bg-[#0d1424]', bar: 'bg-[#dc2626]', summaryBg: 'bg-[#1f0a0d] border-[#7f1d1d]' },
+  P1: { label: 'Short-term — 30–90 days', border: '#ea580c', tab: 'hover:text-[#f97316]', activeTab: 'border-b-[#f97316] text-[#f97316] bg-[#0d1424]', bar: 'bg-[#ea580c]', summaryBg: 'bg-[#1c1002] border-[#7c2d12]' },
+  P2: { label: 'Mid-term — 90–180 days',  border: '#d97706', tab: 'hover:text-[#f59e0b]', activeTab: 'border-b-[#d97706] text-[#f59e0b] bg-[#0d1424]', bar: 'bg-[#d97706]', summaryBg: 'bg-[#1a1408] border-[#78350f]' },
 }
 
-const PRIORITY_COLORS: Record<Priority, { tab: string; activeTab: string; bar: string }> = {
-  P0: { tab: 'hover:text-[#ef4444]', activeTab: 'border-b-[#ef4444] text-[#ef4444]', bar: 'bg-[#dc2626]' },
-  P1: { tab: 'hover:text-[#f97316]', activeTab: 'border-b-[#f97316] text-[#f97316]', bar: 'bg-[#ea580c]' },
-  P2: { tab: 'hover:text-[#f59e0b]', activeTab: 'border-b-[#f59e0b] text-[#f59e0b]', bar: 'bg-[#d97706]' },
+function OwnerChip({ owner }: { owner: string }) {
+  const abbr = owner.split(' ').map(w => w[0]).join('').slice(0, 4).toUpperCase()
+  return (
+    <span className="inline-flex items-center gap-1 bg-[#0a1220] border border-[#1c2d47] rounded-[3px] px-1.5 py-0.5">
+      <span className="font-mono text-[7px] text-[#4f6a96] font-bold">{abbr}</span>
+      <span className="text-[9px] text-[#8fa3c8]">{owner}</span>
+    </span>
+  )
+}
+
+function TimelineChip({ timeline }: { timeline: string }) {
+  const weeks = parseInt(timeline)
+  const cls = weeks <= 4
+    ? 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]'
+    : weeks <= 8
+    ? 'text-[#f97316] bg-[#1c1002] border-[#7c2d12]'
+    : 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]'
+  return (
+    <span className={cn('inline-flex items-center font-mono text-[8px] font-bold px-1.5 py-0.5 rounded-[2px] border', cls)}>
+      ⏱ {timeline}
+    </span>
+  )
 }
 
 export function RecommendationsSection() {
   const { activeRecTab, actionPlan } = useDashboard()
   const dispatch = useDispatch()
-  const { recommendations } = REPORT
+  const { recommendations, findings } = REPORT
 
   const tabs: Priority[] = ['P0', 'P1', 'P2']
   const filtered = recommendations.filter(r => r.priority === activeRecTab)
+
+  function findingForId(id: string) {
+    return findings.find(f => f.id === id)
+  }
+
+  function getAddedToPlancCount(linkedFindingIds: string[]) {
+    return linkedFindingIds.filter(id => findingForId(id) && !!actionPlan[id]).length
+  }
+
+  function allLinkedInPlan(linkedFindingIds: string[]) {
+    const realIds = linkedFindingIds.filter(id => !!findingForId(id))
+    return realIds.length > 0 && realIds.every(id => !!actionPlan[id])
+  }
+
+  function toggleAllLinked(linkedFindingIds: string[]) {
+    const realIds = linkedFindingIds.filter(id => !!findingForId(id))
+    const allIn = realIds.every(id => !!actionPlan[id])
+    realIds.forEach(id => {
+      if (allIn) {
+        if (actionPlan[id]) dispatch({ type: 'TOGGLE_ACTION_PLAN', findingId: id })
+      } else {
+        if (!actionPlan[id]) dispatch({ type: 'TOGGLE_ACTION_PLAN', findingId: id })
+      }
+    })
+  }
 
   return (
     <section id="section-recommendations" className="mb-10">
@@ -32,94 +75,168 @@ export function RecommendationsSection() {
         subtitle={`${recommendations.length} remediation actions — prioritized by risk reduction impact`}
       />
 
-      {/* Priority tabs */}
+      {/* Priority tab bar */}
       <div className="flex border-b border-[#1c2d47] mb-5 overflow-x-auto">
         {tabs.map(tab => {
-          const count = recommendations.filter(r => r.priority === tab).length
-          const c = PRIORITY_COLORS[tab]
+          const count  = recommendations.filter(r => r.priority === tab).length
+          const c      = PRIORITY_META[tab]
           const isActive = activeRecTab === tab
+          const totalRiskReduction = recommendations.filter(r => r.priority === tab)
+            .reduce((sum, r) => sum + r.riskReductionPct, 0)
+          const avgRR = count > 0 ? Math.round(totalRiskReduction / count) : 0
           return (
             <button
               key={tab}
               onClick={() => dispatch({ type: 'SET_REC_TAB', priority: tab })}
               className={cn(
-                'flex items-center gap-2 px-5 py-2.5 text-[11px] font-semibold border-b-[2px] whitespace-nowrap transition-all',
-                isActive
-                  ? `${c.activeTab} bg-[#111b2e]`
-                  : `border-b-transparent text-[#4f6a96] ${c.tab}`
+                'flex items-center gap-2.5 px-5 py-2.5 text-[11px] font-semibold border-b-[2px] whitespace-nowrap transition-all',
+                isActive ? `${c.activeTab} border-b-2` : `border-b-transparent text-[#4f6a96] ${c.tab}`
               )}
             >
               <PriorityBadge priority={tab} />
-              <span>{PRIORITY_LABELS[tab]}</span>
-              <span className={cn('font-mono text-[10px]', isActive ? '' : 'text-[#4f6a96]')}>({count})</span>
+              <span>{c.label}</span>
+              <span className={cn('font-mono text-[9px]', isActive ? '' : 'text-[#4f6a96]')}>
+                {count} recs · avg {avgRR}% risk↓
+              </span>
             </button>
           )
         })}
       </div>
 
-      {/* Recommendation cards */}
-      <div className="space-y-4">
+      {/* Cards */}
+      <div className="space-y-5">
         {filtered.map(rec => {
-          const c = PRIORITY_COLORS[rec.priority]
-          const hasLinked = rec.linkedFindingIds.length > 0
+          const c = PRIORITY_META[rec.priority]
+          const realLinkedIds = rec.linkedFindingIds.filter(id => !!findingForId(id))
+          const allIn = allLinkedInPlan(realLinkedIds)
+          const addedCount = getAddedToPlancCount(realLinkedIds)
+
+          const critCount = realLinkedIds.filter(id => findingForId(id)?.severity === 'CRITICAL').length
+          const highCount = realLinkedIds.filter(id => findingForId(id)?.severity === 'HIGH').length
+
           return (
             <div
               key={rec.id}
-              className="bg-[#0d1424] border border-[#1c2d47] border-l-[3px] rounded-[0_6px_6px_0]"
-              style={{
-                borderLeftColor: rec.priority === 'P0' ? '#dc2626' : rec.priority === 'P1' ? '#ea580c' : '#d97706'
-              }}
+              className="bg-[#0a1020] border border-[#1c2d47] rounded-md overflow-hidden"
+              style={{ borderLeft: `3px solid ${c.border}` }}
             >
-              {/* Rec header */}
-              <div className="px-5 py-4 border-b border-[#1c2d47] flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="font-mono text-[9px] text-[#4f6a96]">{rec.id}</span>
-                    <PriorityBadge priority={rec.priority} />
+              {/* Header */}
+              <div className="px-5 py-4 border-b border-[#1c2d47]">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    {/* ID + priority + owner + timeline */}
+                    <div className="flex items-center gap-2 flex-wrap mb-2">
+                      <span className="font-mono text-[9px] text-[#4f6a96]">{rec.id}</span>
+                      <PriorityBadge priority={rec.priority} />
+                      <OwnerChip owner={rec.owner} />
+                      <TimelineChip timeline={rec.timeline} />
+                    </div>
+                    <p className="text-[14px] font-bold text-[#f0f4ff] leading-snug">{rec.title}</p>
+
+                    {/* Coverage summary */}
+                    {(critCount > 0 || highCount > 0) && (
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        <span className="text-[9px] text-[#4f6a96]">Covers:</span>
+                        {critCount > 0 && (
+                          <span className="text-[9px] font-bold text-[#ef4444] bg-[#1f0a0d] border border-[#7f1d1d] rounded-[2px] px-1.5 py-0.5">
+                            {critCount} critical
+                          </span>
+                        )}
+                        {highCount > 0 && (
+                          <span className="text-[9px] font-bold text-[#f97316] bg-[#1c1002] border border-[#7c2d12] rounded-[2px] px-1.5 py-0.5">
+                            {highCount} high
+                          </span>
+                        )}
+                        <span className="text-[9px] text-[#4f6a96]">findings</span>
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[13px] font-bold text-[#f0f4ff]">{rec.title}</p>
-                  <div className="flex items-center gap-4 mt-1.5">
-                    <span className="text-[10px] text-[#4f6a96]">⏱ {rec.timeline}</span>
-                    <span className="text-[10px] text-[#4f6a96]">Owner: {rec.owner}</span>
-                  </div>
-                </div>
-                <div className="flex-shrink-0 text-right">
-                  <p className="font-mono text-[10px] text-[#4f6a96] mb-1">Risk Reduction</p>
-                  <p className="font-mono font-bold text-[16px] text-[#3b82f6]">{rec.riskReductionPct}%</p>
-                  <div className="w-[80px] h-[3px] bg-[#111b2e] mt-1">
-                    <div className={cn('h-full', c.bar)} style={{ width: `${rec.riskReductionPct}%` }} />
+
+                  {/* Risk reduction + Add to plan */}
+                  <div className="flex-shrink-0 flex flex-col items-end gap-3">
+                    <div className="text-right">
+                      <p className="font-mono text-[9px] text-[#4f6a96] mb-1 uppercase tracking-widest">Risk Reduction</p>
+                      <p className="font-mono font-bold text-[20px] leading-none text-[#3b82f6]">{rec.riskReductionPct}%</p>
+                      <div className="w-[80px] h-[3px] bg-[#111b2e] mt-1.5 rounded-full overflow-hidden">
+                        <div className={cn('h-full rounded-full', c.bar)} style={{ width: `${rec.riskReductionPct}%` }} />
+                      </div>
+                    </div>
+                    {realLinkedIds.length > 0 && (
+                      <button
+                        onClick={() => toggleAllLinked(realLinkedIds)}
+                        className={cn(
+                          'flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] border text-[9px] font-semibold transition-all whitespace-nowrap',
+                          allIn
+                            ? 'bg-[#03160a] text-[#22c55e] border-[#14532d] hover:bg-[#021208]'
+                            : 'bg-[#0d1424] text-[#4f6a96] border-[#1c2d47] hover:border-[#1e4da6] hover:text-[#93c5fd]'
+                        )}
+                      >
+                        {allIn
+                          ? `✓ All in plan (${addedCount}/${realLinkedIds.length})`
+                          : `+ Add ${realLinkedIds.length} finding${realLinkedIds.length !== 1 ? 's' : ''} to plan`}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Steps */}
-              <div className="px-5 py-4">
+              {/* Steps + Linked findings */}
+              <div className="px-5 py-4 grid grid-cols-1 xl:grid-cols-2 gap-5">
+                {/* Steps */}
                 {rec.steps.length > 0 && (
-                  <div className="mb-4">
-                    <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest mb-2">Remediation Steps</p>
-                    <ol className="space-y-1.5">
+                  <div>
+                    <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-2.5">Remediation Steps</p>
+                    <ol className="space-y-2">
                       {rec.steps.map((step, i) => (
-                        <li key={i} className="flex gap-2 text-[11px] text-[#8fa3c8]">
-                          <span className="font-mono text-[9px] text-[#4f6a96] flex-shrink-0 mt-0.5">{i + 1}.</span>
-                          <span>{step}</span>
+                        <li key={i} className="flex gap-2.5 text-[11px] text-[#8fa3c8]">
+                          <span className="font-mono text-[8px] text-[#3b82f6] bg-[#0a1a3a] border border-[#1e4da6] rounded-full w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">
+                            {i + 1}
+                          </span>
+                          <span className="leading-snug">{step}</span>
                         </li>
                       ))}
                     </ol>
                   </div>
                 )}
 
-                {/* Linked findings */}
-                {hasLinked && (
+                {/* Linked findings with severity context */}
+                {rec.linkedFindingIds.length > 0 && (
                   <div>
-                    <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest mb-2">Linked Findings</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {rec.linkedFindingIds.map(id => (
-                        <FindingIdBadge
-                          key={id}
-                          id={id}
-                          onClick={() => dispatch({ type: 'SELECT_FINDING', id })}
-                        />
-                      ))}
+                    <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-2.5">
+                      Linked Findings
+                      <span className="ml-2 normal-case text-[#2d4268]">click to inspect</span>
+                    </p>
+                    <div className="space-y-1.5">
+                      {rec.linkedFindingIds.map(id => {
+                        const f = findingForId(id)
+                        const isInPlan = !!actionPlan[id]
+                        if (!f) {
+                          return (
+                            <div key={id} className="flex items-center gap-2 opacity-40">
+                              <span className="font-mono text-[8px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">{id}</span>
+                              <span className="text-[9px] text-[#2d4268]">non-finding reference</span>
+                            </div>
+                          )
+                        }
+                        return (
+                          <div
+                            key={id}
+                            onClick={() => dispatch({ type: 'SELECT_FINDING', id })}
+                            className="flex items-center gap-2 cursor-pointer hover:bg-[#111b2e] rounded-[3px] px-1.5 py-1 transition-colors group"
+                          >
+                            <FindingIdBadge id={id} />
+                            <SeverityBadge severity={f.severity} size="sm" />
+                            <span className="text-[10px] text-[#8fa3c8] group-hover:text-[#f0f4ff] flex-1 truncate transition-colors">
+                              {f.title}
+                            </span>
+                            {isInPlan && (
+                              <span className="text-[8px] text-[#22c55e] bg-[#03160a] border border-[#14532d] rounded-[2px] px-1 py-0.5 shrink-0">
+                                ✓ Plan
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 )}
