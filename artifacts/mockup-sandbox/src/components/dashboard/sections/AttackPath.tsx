@@ -69,6 +69,61 @@ function NodeIcon({ path, color }: { path: string; color: string }) {
   )
 }
 
+// ── Per-node semantic icon map (keyed by node ID) ─────────────────
+const NODE_ICONS: Record<string, string> = {
+  // ── Scenario 1: Prompt Injection → Financial Fraud ──────────────
+  'node-internet':
+    // Globe
+    'M12 2a10 10 0 100 20A10 10 0 0012 2zM2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z',
+  'node-malicious-email':
+    // Mail envelope
+    'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6',
+  'node-sendgrid':
+    // Webhook / send arrow
+    'M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z',
+  'node-cs-agent':
+    // Bot / robot
+    'M12 2a3 3 0 013 3h4a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h4a3 3 0 013-3zM9 12h.01M15 12h.01M9 16s1 1.5 3 1.5 3-1.5 3-1.5',
+  'node-prompt-injection':
+    // Code brackets < >
+    'M16 18l6-6-6-6M8 6l-6 6 6 6',
+  'node-redis':
+    // Layered database / cache cylinder
+    'M4 7c0-1.66 3.58-3 8-3s8 1.34 8 3v4c0 1.66-3.58 3-8 3S4 12.66 4 11V7zM4 11v4c0 1.66 3.58 3 8 3s8-1.34 8-3v-4',
+  'node-financial-agent':
+    // Dollar sign
+    'M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',
+  'node-banking-api':
+    // Bank / building with columns
+    'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2zM9 22V12h6v10',
+  'node-s3-audit':
+    // Folder / storage archive
+    'M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z',
+
+  // ── Scenario 2: Multi-Agent Propagation ─────────────────────────
+  'node2-phishing':
+    // Mail with slash (phishing email)
+    'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6M17 17l4-4',
+  'node2-api-key':
+    // Key
+    'M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
+  'node2-compromised-agent':
+    // Shield with X (broken/compromised)
+    'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 9l6 6M15 9l-6 6',
+  'node2-grpc':
+    // Network grid / mesh
+    'M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18',
+  'node2-finance-agents':
+    // Trending up (financial)
+    'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
+  'node2-data-agents':
+    // Database / data store
+    'M4 7c0-1.66 3.58-3 8-3s8 1.34 8 3v4c0 1.66-3.58 3-8 3S4 12.66 4 11V7zM4 11v4c0 1.66 3.58 3 8 3s8-1.34 8-3v-4',
+  'node2-it-ops':
+    // Wrench / tools
+    'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
+}
+
 // ── Position calculations ─────────────────────────────────────────
 type Pos = { x: number; y: number; col: number; row: number }
 
@@ -161,8 +216,9 @@ function CircleNode({
   primary: boolean
   onClick: () => void
 }) {
-  const cfg    = NODE_CFG[node.type] ?? NODE_CFG.entry
-  const safeSev = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
+  const cfg      = NODE_CFG[node.type] ?? NODE_CFG.entry
+  const iconPath = NODE_ICONS[node.id] ?? cfg.iconPath   // semantic icon per node, fallback to type icon
+  const safeSev  = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
     ? node.severity as Severity : 'LOW'
   const dot    = SEV_DOT[safeSev]
   const D      = R * 2  // diameter
@@ -186,10 +242,10 @@ function CircleNode({
           zIndex: selected ? 20 : 10,
         }}
       >
-        {/* SVG icon */}
+        {/* SVG icon — semantic per node, type fallback */}
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
           stroke={cfg.borderColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d={cfg.iconPath} />
+          <path d={iconPath} />
         </svg>
 
         {/* Severity dot — top-right overlay */}
