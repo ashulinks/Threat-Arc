@@ -124,24 +124,33 @@ const NODE_ICONS: Record<string, string> = {
     'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
 }
 
-// ── Per-node illustration images (served from public/node-icons/) ──
+// ── Node illustration images — imported via Vite glob (base-path-safe) ──
+const _nodeIconGlob = import.meta.glob<{ default: string }>(
+  '@/assets/node-icons/*.png',
+  { eager: true },
+)
+function _ni(file: string): string {
+  const mod = _nodeIconGlob[`/src/assets/node-icons/${file}`]
+  return mod?.default ?? ''
+}
+
 const NODE_IMAGES: Record<string, string> = {
-  'node-internet':           'node-icons/internet.png',
-  'node-malicious-email':    'node-icons/malicious-email.png',
-  'node-sendgrid':           'node-icons/sendgrid.png',
-  'node-cs-agent':           'node-icons/cs-agent.png',
-  'node-prompt-injection':   'node-icons/prompt-injection.png',
-  'node-redis':              'node-icons/redis.png',
-  'node-financial-agent':    'node-icons/financial-agent.png',
-  'node-banking-api':        'node-icons/banking-api.png',
-  'node-s3-audit':           'node-icons/s3-audit.png',
-  'node2-phishing':          'node-icons/phishing.png',
-  'node2-api-key':           'node-icons/api-key.png',
-  'node2-compromised-agent': 'node-icons/compromised-agent.png',
-  'node2-grpc':              'node-icons/grpc.png',
-  'node2-finance-agents':    'node-icons/financial-agent.png',
-  'node2-data-agents':       'node-icons/redis.png',
-  'node2-it-ops':            'node-icons/it-ops.png',
+  'node-internet':           _ni('internet.png'),
+  'node-malicious-email':    _ni('malicious-email.png'),
+  'node-sendgrid':           _ni('sendgrid.png'),
+  'node-cs-agent':           _ni('cs-agent.png'),
+  'node-prompt-injection':   _ni('prompt-injection.png'),
+  'node-redis':              _ni('redis.png'),
+  'node-financial-agent':    _ni('financial-agent.png'),
+  'node-banking-api':        _ni('banking-api.png'),
+  'node-s3-audit':           _ni('s3-audit.png'),
+  'node2-phishing':          _ni('phishing.png'),
+  'node2-api-key':           _ni('api-key.png'),
+  'node2-compromised-agent': _ni('compromised-agent.png'),
+  'node2-grpc':              _ni('grpc.png'),
+  'node2-finance-agents':    _ni('financial-agent.png'),
+  'node2-data-agents':       _ni('redis.png'),
+  'node2-it-ops':            _ni('it-ops.png'),
 }
 
 // ── Position calculations ─────────────────────────────────────────
@@ -238,9 +247,8 @@ function CircleNode({
 }) {
   const cfg      = NODE_CFG[node.type] ?? NODE_CFG.entry
   const iconPath = NODE_ICONS[node.id] ?? cfg.iconPath
-  const imgFile  = NODE_IMAGES[node.id]
-  // Resolve public-dir image via Vite BASE_URL (e.g. /__mockup/node-icons/...)
-  const imgSrc   = imgFile ? `${import.meta.env.BASE_URL}${imgFile}` : null
+  // ES module import via glob — Vite resolves base path automatically
+  const imgSrc = NODE_IMAGES[node.id] || null
   const safeSev  = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
     ? node.severity as Severity : 'LOW'
   const dot    = SEV_DOT[safeSev]
