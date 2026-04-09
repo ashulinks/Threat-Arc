@@ -1,0 +1,255 @@
+import { cn } from '../../lib/utils'
+import { getSeverityTokens } from '../../lib/severity'
+import type { Severity, Priority } from '../../types'
+
+// ── SeverityBadge ─────────────────────────────────────────────
+interface SeverityBadgeProps {
+  severity: Severity
+  size?: 'sm' | 'md'
+  className?: string
+}
+
+export function SeverityBadge({ severity, size = 'md', className }: SeverityBadgeProps) {
+  const safe: Severity = (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'OK'] as Severity[]).includes(severity)
+    ? severity : 'LOW'
+  const t = getSeverityTokens(safe)
+  return (
+    <span className={cn(
+      'inline-flex items-center font-bold tracking-widest uppercase border',
+      size === 'sm' ? 'text-[9px] px-1.5 py-0.5 rounded-[2px]' : 'text-[9px] px-2 py-0.5 rounded-[2px]',
+      t.pill, t.pillBg, t.pillBorder,
+      className
+    )}>
+      {severity}
+    </span>
+  )
+}
+
+// ── PriorityBadge ─────────────────────────────────────────────
+interface PriorityBadgeProps {
+  priority: Priority
+  className?: string
+}
+
+export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
+  const colors: Record<Priority, string> = {
+    P0: 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
+    P1: 'text-[#f97316] bg-[#1c1002] border-[#7c2d12]',
+    P2: 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]',
+  }
+  return (
+    <span className={cn(
+      'inline-flex items-center font-mono font-bold text-[10px] px-1.5 py-0.5 rounded-[2px] border',
+      colors[priority],
+      className
+    )}>
+      {priority}
+    </span>
+  )
+}
+
+// ── FindingIdBadge ─────────────────────────────────────────────
+interface FindingIdBadgeProps {
+  id: string
+  onClick?: () => void
+  className?: string
+}
+
+export function FindingIdBadge({ id, onClick, className }: FindingIdBadgeProps) {
+  return (
+    <span
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-[2px]',
+        'text-[#93c5fd] bg-[#0a1a3a] border border-[#1e4da6]',
+        onClick && 'cursor-pointer hover:bg-[#0f2654] transition-colors',
+        className
+      )}
+    >
+      {id}
+    </span>
+  )
+}
+
+// ── TechniqueBadge ─────────────────────────────────────────────
+interface TechniqueBadgeProps {
+  id: string
+  className?: string
+}
+
+export function TechniqueBadge({ id, className }: TechniqueBadgeProps) {
+  return (
+    <span className={cn(
+      'inline-flex items-center font-mono text-[9px] px-1.5 py-0.5 rounded-[2px]',
+      'text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47]',
+      className
+    )}>
+      {id}
+    </span>
+  )
+}
+
+// ── MonoText ─────────────────────────────────────────────
+interface MonoTextProps {
+  children: React.ReactNode
+  size?: 'xs' | 'sm' | 'base'
+  className?: string
+}
+
+export function MonoText({ children, size = 'sm', className }: MonoTextProps) {
+  const sizes = { xs: 'text-[10px]', sm: 'text-[11px]', base: 'text-[12px]' }
+  return (
+    <span className={cn('font-mono', sizes[size], className)}>
+      {children}
+    </span>
+  )
+}
+
+// ── EvidenceBlock ─────────────────────────────────────────────
+interface EvidenceBlockProps {
+  quote: string
+  sourceDoc: string
+  className?: string
+}
+
+export function EvidenceBlock({ quote, sourceDoc, className }: EvidenceBlockProps) {
+  return (
+    <div className={cn('bg-[#0a1020] border border-[#1c2d47] rounded-[3px] p-3', className)}>
+      <p className="text-[11px] italic text-[#8fa3c8] leading-relaxed border-l-2 border-[#2563eb] pl-2">
+        "{quote}"
+      </p>
+      <span className="inline-flex mt-2 font-mono text-[9px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+        {sourceDoc}
+      </span>
+    </div>
+  )
+}
+
+// ── ProgressBar ─────────────────────────────────────────────
+interface ProgressBarProps {
+  value: number
+  max: number
+  severity?: Severity
+  height?: number
+  className?: string
+}
+
+export function ProgressBar({ value, max, severity = 'OK', height = 4, className }: ProgressBarProps) {
+  const t = getSeverityTokens(severity)
+  const pct = Math.round((value / max) * 100)
+  return (
+    <div className={cn('bg-[#162038] rounded-none overflow-hidden', className)} style={{ height }}>
+      <div className={cn('h-full rounded-none transition-all', t.bar)} style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+// ── ScoreDisplay ─────────────────────────────────────────────
+interface ScoreDisplayProps {
+  likelihood: number
+  impact: number
+  className?: string
+}
+
+export function ScoreDisplay({ likelihood, impact, className }: ScoreDisplayProps) {
+  const score = likelihood * impact
+  let color = 'text-[#22c55e]'
+  if (score >= 16) color = 'text-[#ef4444]'
+  else if (score >= 9) color = 'text-[#f97316]'
+  else if (score >= 4) color = 'text-[#f59e0b]'
+
+  return (
+    <div className={cn('flex flex-col items-end', className)}>
+      <span className={cn('font-mono font-bold text-[12px]', color)}>
+        {likelihood}×{impact}={score}
+      </span>
+      <span className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">Risk Score</span>
+    </div>
+  )
+}
+
+// ── SectionHeading ─────────────────────────────────────────────
+interface SectionHeadingProps {
+  number: number
+  title: string
+  subtitle?: string
+  children?: React.ReactNode
+  className?: string
+}
+
+export function SectionHeading({ number, title, subtitle, children, className }: SectionHeadingProps) {
+  return (
+    <div className={cn('flex items-center justify-between mb-5', className)}>
+      <div className="flex items-center gap-3">
+        <span className="font-mono text-[10px] text-[#4f6a96] bg-[#111b2e] border border-[#1c2d47] rounded-[3px] px-2 py-1 tracking-widest uppercase">
+          {String(number).padStart(2, '0')}
+        </span>
+        <div>
+          <h2 className="text-[18px] font-bold text-[#f0f4ff] tracking-tight leading-none">{title}</h2>
+          {subtitle && <p className="text-[11px] text-[#4f6a96] mt-0.5">{subtitle}</p>}
+        </div>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+// ── StatusBadge ─────────────────────────────────────────────
+interface StatusBadgeProps {
+  status: string
+  className?: string
+}
+
+export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const colors: Record<string, string> = {
+    'Open': 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
+    'In Progress': 'text-[#3b82f6] bg-[#0a1a3a] border-[#1e4da6]',
+    'Complete': 'text-[#22c55e] bg-[#03160a] border-[#14532d]',
+    'Deferred': 'text-[#4f6a96] bg-[#111b2e] border-[#1c2d47]',
+  }
+  return (
+    <span className={cn(
+      'inline-flex items-center text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-[2px] border',
+      colors[status] || 'text-[#8fa3c8] bg-[#111b2e] border-[#1c2d47]',
+      className
+    )}>
+      {status}
+    </span>
+  )
+}
+
+// ── ComplianceStatusBadge ─────────────────────────────────────────────
+interface ComplianceStatusBadgeProps {
+  status: string
+  className?: string
+}
+
+export function ComplianceStatusBadge({ status, className }: ComplianceStatusBadgeProps) {
+  const colors: Record<string, string> = {
+    'NOT STARTED': 'text-[#ef4444]',
+    'AT RISK': 'text-[#ef4444]',
+    'GAPS': 'text-[#f97316]',
+    'PARTIAL': 'text-[#f97316]',
+    'IN PROGRESS': 'text-[#f59e0b]',
+    'IMPLEMENTED': 'text-[#22c55e]',
+  }
+  return (
+    <span className={cn('text-[10px] font-bold uppercase tracking-wider', colors[status] || 'text-[#8fa3c8]', className)}>
+      {status}
+    </span>
+  )
+}
+
+// ── Skeleton ─────────────────────────────────────────────
+interface SkeletonProps {
+  className?: string
+}
+
+export function Skeleton({ className }: SkeletonProps) {
+  return <div className={cn('animate-pulse bg-[#111b2e] rounded-[3px]', className)} />
+}
+
+// ── Divider ─────────────────────────────────────────────
+export function Divider({ className }: { className?: string }) {
+  return <div className={cn('border-t border-[#1c2d47] my-6', className)} />
+}

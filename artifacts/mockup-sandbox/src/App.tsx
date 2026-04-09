@@ -140,7 +140,13 @@ function App() {
     );
   }
 
-  return <Gallery />;
+  // Default: serve the AIOP dashboard at root
+  return (
+    <PreviewRenderer
+      componentPath="AIOPDashboard"
+      modules={discoveredModules}
+    />
+  );
 }
 
 export default App;
