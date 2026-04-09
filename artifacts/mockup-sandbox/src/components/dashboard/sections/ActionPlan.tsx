@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import * as XLSX from 'xlsx'
 import { useDashboard, useDispatch } from '../../../store/DashboardStore'
 import { getFindingById, REPORT } from '../../../lib/data'
 import { SeverityBadge, PriorityBadge, FindingIdBadge, SectionHeading, StatusBadge } from '../Primitives'
@@ -54,26 +55,83 @@ function useActionPlanData() {
     deferred:   sortedItems.filter(i => i.status === 'Deferred').length,
   }
 
-  function handleExport() {
-    const lines = sortedItems.map(item => {
+  function handleExportXLSX() {
+    const rows = sortedItems.map(item => {
       const f = getFindingById(item.findingId)
-      return [
-        `${item.findingId}: ${f?.title ?? ''}`,
-        `  Priority: ${f?.priority ?? '—'}  Severity: ${f?.severity ?? '—'}  Score: ${f?.score ?? '—'}`,
-        `  Status: ${item.status}`,
-        `  Assignee: ${item.assignee || f?.owner || '—'}`,
-        `  Due: ${item.dueDate || '—'}`,
-        `  Timeline: ${f?.timeline ?? '—'}`,
-        `  Tactic: ${f?.tactic ?? '—'}  Technique: ${f?.technique ?? '—'}`,
-        `  Notes: ${item.notes || '—'}`,
-        ...(f?.mitigationSteps ?? []).map((s, i) => `  Step ${i + 1}: ${s}`),
-      ].join('\n')
+      return {
+        'Finding ID':       item.findingId,
+        'Title':            f?.title ?? '',
+        'Severity':         f?.severity ?? '',
+        'Priority':         f?.priority ?? '',
+        'Risk Score':       f?.score ?? '',
+        'Status':           item.status,
+        'Assignee':         item.assignee || f?.owner || '',
+        'Due Date':         item.dueDate || '',
+        'Timeline':         f?.timeline ?? '',
+        'Tactic':           f?.tactic ?? '',
+        'Technique':        f?.technique ?? '',
+        'Owner':            f?.owner ?? '',
+        'Notes':            item.notes || '',
+        'Mitigation Steps': (f?.mitigationSteps ?? []).join(' | '),
+      }
     })
-    const blob = new Blob([lines.join('\n\n')], { type: 'text/plain' })
-    const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href = url; a.download = 'AIOP_Action_Plan.txt'; a.click()
-    URL.revokeObjectURL(url)
+    const ws = XLSX.utils.json_to_sheet(rows)
+    // Column widths
+    ws['!cols'] = [
+      { wch: 12 }, { wch: 48 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
+      { wch: 14 }, { wch: 20 }, { wch: 12 }, { wch: 14 },
+      { wch: 22 }, { wch: 28 }, { wch: 20 }, { wch: 30 }, { wch: 60 },
+    ]
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Action Plan')
+    XLSX.writeFile(wb, 'AIOP_Action_Plan.xlsx')
+  }
+
+  function handleExportPDF() {
+    const css = Array.from(document.styleSheets)
+      .flatMap(s => { try { return Array.from(s.cssRules).map(r => r.cssText) } catch { return [] } })
+      .join('\n')
+    const dark = document.documentElement.classList.contains('dark')
+
+    const rows = sortedItems.map(item => {
+      const f = getFindingById(item.findingId)
+      const sevColor = f?.severity === 'CRITICAL' ? '#dc2626' : f?.severity === 'HIGH' ? '#ea580c' : f?.severity === 'MEDIUM' ? '#d97706' : '#16a34a'
+      return `
+        <div style="border:1px solid #e2e8f0;border-left:4px solid ${sevColor};border-radius:4px;padding:14px 16px;margin-bottom:12px;break-inside:avoid">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+            <span style="font-family:monospace;font-size:10px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:2px;padding:2px 6px">${item.findingId}</span>
+            <span style="font-family:monospace;font-size:10px;font-weight:bold;color:${sevColor}">${f?.severity}</span>
+            <span style="font-family:monospace;font-size:10px;color:#64748b">${f?.priority} · ${f?.timeline}</span>
+            <span style="font-family:monospace;font-size:10px;color:#64748b;margin-left:auto">Status: <b>${item.status}</b></span>
+          </div>
+          <p style="font-size:13px;font-weight:700;color:#0f172a;margin:0 0 4px">${f?.title}</p>
+          <p style="font-size:10px;color:#64748b;margin:0 0 6px">${f?.tactic} · ${f?.technique} · Score: ${f?.score}/25</p>
+          ${item.assignee ? `<p style="font-size:10px;color:#475569;margin:0 0 4px"><b>Assignee:</b> ${item.assignee}${item.dueDate ? `  <b>Due:</b> ${item.dueDate}` : ''}</p>` : ''}
+          ${item.notes ? `<p style="font-size:10px;color:#475569;margin:0 0 4px"><b>Notes:</b> ${item.notes}</p>` : ''}
+          ${f?.mitigationSteps?.length ? `<ol style="margin:6px 0 0;padding-left:18px">${f.mitigationSteps.map(s => `<li style="font-size:10px;color:#475569;margin-bottom:2px">${s}</li>`).join('')}</ol>` : ''}
+        </div>`
+    }).join('')
+
+    const win = window.open('', '_blank', 'width=1000,height=900')
+    if (!win) { alert('Allow pop-ups to export PDF.'); return }
+    win.document.write(`<!DOCTYPE html><html class="${dark ? 'dark' : ''}">
+<head><meta charset="utf-8"><title>AIOP Action Plan</title>
+<style>${css}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+html,body{margin:0;padding:24px 32px;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a}
+@page{margin:1.5cm;size:A4 portrait}
+</style></head>
+<body>
+<div style="margin-bottom:20px;padding-bottom:14px;border-bottom:2px solid #dc2626">
+  <p style="font-family:monospace;font-size:10px;color:#94a3b8;margin:0 0 2px;text-transform:uppercase;letter-spacing:.1em">THREAT ARC · Confidential</p>
+  <h1 style="font-size:20px;font-weight:900;margin:0 0 4px;color:#0f172a">Action Plan</h1>
+  <p style="font-size:11px;color:#64748b;margin:0">${sortedItems.length} item${sortedItems.length !== 1 ? 's' : ''} · Generated ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</p>
+</div>
+${rows}
+</body></html>`)
+    win.document.close()
+    win.focus()
+    setTimeout(() => { win.print(); win.close() }, 600)
   }
 
   function getLinkedRecs(finding: ReturnType<typeof getFindingById>) {
@@ -81,13 +139,13 @@ function useActionPlanData() {
     return REPORT.recommendations.filter(r => finding.linkedRecommendations.includes(r.id))
   }
 
-  return { sortedItems, counts, handleExport, getLinkedRecs, dispatch }
+  return { sortedItems, counts, handleExportXLSX, handleExportPDF, getLinkedRecs, dispatch }
 }
 
 // ── Right-side slide panel ────────────────────────────────────────────────────
 export function ActionPlanPanel() {
   const { actionPlanPanelOpen } = useDashboard()
-  const { sortedItems, counts, handleExport, getLinkedRecs, dispatch } = useActionPlanData()
+  const { sortedItems, counts, handleExportXLSX, handleExportPDF, getLinkedRecs, dispatch } = useActionPlanData()
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   return (
@@ -150,12 +208,28 @@ export function ActionPlanPanel() {
       {/* Actions bar */}
       {sortedItems.length > 0 && (
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-tv-border shrink-0">
-          <button
-            onClick={handleExport}
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-[#f0fdf4] border border-[#bbf7d0] text-[#15803d] rounded-[3px] text-[9px] font-semibold hover:bg-[#dcfce7] transition-colors"
-          >
-            ↓ Export
-          </button>
+          {/* Export dropdown */}
+          <div className="relative group flex-1">
+            <button className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-[#f0fdf4] border border-[#bbf7d0] text-[#15803d] rounded-[3px] text-[9px] font-semibold hover:bg-[#dcfce7] transition-colors">
+              ↓ Export ▾
+            </button>
+            <div className="absolute bottom-full left-0 mb-1 hidden group-hover:flex flex-col w-full bg-tv-bg-panel border border-tv-border rounded shadow-xl z-50 overflow-hidden">
+              <button
+                onClick={handleExportXLSX}
+                className="px-3 py-2 text-[10px] text-left text-tv-text-secondary hover:bg-tv-bg-hover transition-colors flex items-center gap-2"
+              >
+                <span className="font-mono text-[8px] text-[#15803d] bg-[#f0fdf4] border border-[#bbf7d0] rounded-[2px] px-1 py-0.5">.xlsx</span>
+                Excel Spreadsheet
+              </button>
+              <button
+                onClick={handleExportPDF}
+                className="px-3 py-2 text-[10px] text-left text-tv-text-secondary hover:bg-tv-bg-hover transition-colors flex items-center gap-2 border-t border-tv-border"
+              >
+                <span className="font-mono text-[8px] text-[#dc2626] bg-[#fef2f2] border border-[#fca5a5] rounded-[2px] px-1 py-0.5">.pdf</span>
+                Print / PDF
+              </button>
+            </div>
+          </div>
           <button
             onClick={() => dispatch({ type: 'CLEAR_ACTION_PLAN' })}
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-tv-sev-crit-bg border border-[#7f1d1d] text-[#ef4444] rounded-[3px] text-[9px] font-semibold hover:opacity-80 transition-colors"
@@ -333,54 +407,7 @@ export function ActionPlanPanel() {
 
 // ── Inline full-page section (kept for scroll anchor) ─────────────────────────
 export function ActionPlanSection() {
-  const { actionPlan } = useDashboard()
-  const dispatch = useDispatch()
-
-  const sortedItems = useMemo(() => {
-    return Object.values(actionPlan).sort((a, b) => {
-      const fa = getFindingById(a.findingId)
-      const fb = getFindingById(b.findingId)
-      if (!fa || !fb) return 0
-      const priDiff = PRIORITY_ORDER[fa.priority] - PRIORITY_ORDER[fb.priority]
-      if (priDiff !== 0) return priDiff
-      return SEVERITY_ORDER[fa.severity] - SEVERITY_ORDER[fb.severity]
-    })
-  }, [actionPlan])
-
-  const counts = {
-    total:      sortedItems.length,
-    open:       sortedItems.filter(i => i.status === 'Open').length,
-    inProgress: sortedItems.filter(i => i.status === 'In Progress').length,
-    complete:   sortedItems.filter(i => i.status === 'Complete').length,
-    deferred:   sortedItems.filter(i => i.status === 'Deferred').length,
-  }
-
-  function handleExport() {
-    const lines = sortedItems.map(item => {
-      const f = getFindingById(item.findingId)
-      return [
-        `${item.findingId}: ${f?.title ?? ''}`,
-        `  Priority: ${f?.priority ?? '—'}  Severity: ${f?.severity ?? '—'}  Score: ${f?.score ?? '—'}`,
-        `  Status: ${item.status}`,
-        `  Assignee: ${item.assignee || f?.owner || '—'}`,
-        `  Due: ${item.dueDate || '—'}`,
-        `  Timeline: ${f?.timeline ?? '—'}`,
-        `  Tactic: ${f?.tactic ?? '—'}  Technique: ${f?.technique ?? '—'}`,
-        `  Notes: ${item.notes || '—'}`,
-        ...(f?.mitigationSteps ?? []).map((s, i) => `  Step ${i + 1}: ${s}`),
-      ].join('\n')
-    })
-    const blob = new Blob([lines.join('\n\n')], { type: 'text/plain' })
-    const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href = url; a.download = 'AIOP_Action_Plan.txt'; a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  function getLinkedRecs(finding: ReturnType<typeof getFindingById>) {
-    if (!finding) return []
-    return REPORT.recommendations.filter(r => finding.linkedRecommendations.includes(r.id))
-  }
+  const { sortedItems, counts, handleExportXLSX, handleExportPDF, getLinkedRecs, dispatch } = useActionPlanData()
 
   return (
     <section id="section-action-plan" className="mb-10">
@@ -427,15 +454,31 @@ export function ActionPlanSection() {
         <div className="flex gap-2">
           {sortedItems.length > 0 && (
             <>
-              <button
-                onClick={handleExport}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-tv-sev-low-bg border border-[#14532d] text-[#22c55e] rounded-[3px] text-[9px] font-semibold hover:bg-tv-sev-low-bg transition-colors"
-              >
-                ↓ Export Plan
-              </button>
+              {/* Export dropdown */}
+              <div className="relative group">
+                <button className="flex items-center gap-1.5 px-3 py-1.5 bg-tv-sev-low-bg border border-[#14532d] text-[#22c55e] rounded-[3px] text-[9px] font-semibold hover:opacity-80 transition-colors">
+                  ↓ Export ▾
+                </button>
+                <div className="absolute bottom-full right-0 mb-1 hidden group-hover:flex flex-col min-w-[160px] bg-tv-bg-panel border border-tv-border rounded shadow-xl z-50 overflow-hidden">
+                  <button
+                    onClick={handleExportXLSX}
+                    className="px-3 py-2 text-[10px] text-left text-tv-text-secondary hover:bg-tv-bg-hover transition-colors flex items-center gap-2"
+                  >
+                    <span className="font-mono text-[8px] text-[#15803d] bg-[#f0fdf4] border border-[#bbf7d0] rounded-[2px] px-1 py-0.5">.xlsx</span>
+                    Excel Spreadsheet
+                  </button>
+                  <button
+                    onClick={handleExportPDF}
+                    className="px-3 py-2 text-[10px] text-left text-tv-text-secondary hover:bg-tv-bg-hover transition-colors flex items-center gap-2 border-t border-tv-border"
+                  >
+                    <span className="font-mono text-[8px] text-[#dc2626] bg-[#fef2f2] border border-[#fca5a5] rounded-[2px] px-1 py-0.5">.pdf</span>
+                    Print / PDF
+                  </button>
+                </div>
+              </div>
               <button
                 onClick={() => dispatch({ type: 'CLEAR_ACTION_PLAN' })}
-                className="px-3 py-1.5 bg-tv-sev-crit-bg border border-[#7f1d1d] text-[#ef4444] rounded-[3px] text-[9px] font-semibold hover:bg-tv-sev-crit-bg transition-colors"
+                className="px-3 py-1.5 bg-tv-sev-crit-bg border border-[#7f1d1d] text-[#ef4444] rounded-[3px] text-[9px] font-semibold hover:opacity-80 transition-colors"
               >
                 Clear All
               </button>

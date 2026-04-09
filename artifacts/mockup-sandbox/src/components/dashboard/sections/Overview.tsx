@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import pptxgen from 'pptxgenjs'
 import { REPORT, getKPIValue } from '../../../lib/data'
 import { useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, SectionHeading } from '../Primitives'
@@ -133,6 +134,13 @@ export function OverviewSection() {
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  // Pre-compute domains early so both export functions can reference it
+  const domains = ((domainScorecards as { domains?: unknown[] }).domains
+    ?? (domainScorecards as unknown[])) as Array<{
+    id: string; name: string; score: number; scoreMax: number;
+    severity: string; issuesSummary: string; trend: string;
+  }>
+
   // ── Export: open isolated window with only overview HTML + page CSS ────────
   // This avoids blank-line artifacts from hidden sections in the main document.
   const exportOverview = useCallback(() => {
@@ -170,6 +178,126 @@ ${html}
     setTimeout(() => { win.print(); win.close() }, 600)
   }, [])
 
+  // ── Export: PPTX executive brief ────────────────────────────────────────────
+  const exportPPTX = useCallback(() => {
+    const pptx = new pptxgen()
+    pptx.layout = 'LAYOUT_WIDE'   // 13.33" × 7.5"
+    const W = 13.33, H = 7.5
+
+    // ─ Helpers ─────────────────────────────────────────────────────────────
+    function addDarkSlide(title: string, subtitle?: string) {
+      const slide = pptx.addSlide()
+      slide.background = { color: '0f172a' }
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: H, fill: { color: 'dc2626' }, line: { type: 'none' } })
+      slide.addText('THREAT ARC', { x: 0.4, y: 0.3, w: W - 0.6, h: 0.35, fontSize: 9, bold: true, color: '94a3b8', fontFace: 'Courier New', charSpacing: 3 })
+      slide.addText(title, { x: 0.4, y: 0.7, w: W - 0.6, h: 0.7, fontSize: 28, bold: true, color: 'FFFFFF', fontFace: 'Calibri' })
+      if (subtitle) slide.addText(subtitle, { x: 0.4, y: 1.45, w: W - 0.6, h: 0.35, fontSize: 13, color: '94a3b8', fontFace: 'Calibri' })
+      return slide
+    }
+
+    function addLightSlide(title: string, subtitle?: string) {
+      const slide = pptx.addSlide()
+      slide.background = { color: 'f8fafc' }
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.08, fill: { color: 'dc2626' }, line: { type: 'none' } })
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.08, w: W, h: 0.7, fill: { color: '0f172a' }, line: { type: 'none' } })
+      slide.addText('THREAT ARC', { x: 0.4, y: 0.15, w: 3, h: 0.25, fontSize: 8, bold: true, color: '94a3b8', fontFace: 'Courier New', charSpacing: 3 })
+      slide.addText(title, { x: 0.4, y: 0.33, w: W - 0.8, h: 0.38, fontSize: 20, bold: true, color: 'FFFFFF', fontFace: 'Calibri' })
+      if (subtitle) slide.addText(subtitle, { x: 0.4, y: H - 0.38, w: W - 0.8, h: 0.28, fontSize: 9, color: 'cbd5e1', fontFace: 'Calibri', align: 'left' })
+      return slide
+    }
+
+    function statBox(slide: ReturnType<typeof pptx.addSlide>, x: number, y: number, w: number, h: number, label: string, value: string | number, color: string) {
+      slide.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: '1e293b' }, line: { color: color.replace('#',''), pt: 1 } })
+      slide.addText(String(value), { x, y: y + 0.12, w, h: h - 0.28, fontSize: 36, bold: true, color: color.replace('#',''), fontFace: 'Calibri', align: 'center', valign: 'middle' })
+      slide.addText(label.toUpperCase(), { x, y: y + h - 0.28, w, h: 0.25, fontSize: 8, bold: true, color: '94a3b8', fontFace: 'Courier New', align: 'center', charSpacing: 2 })
+    }
+
+    // ─ Slide 1: Title ───────────────────────────────────────────────────────
+    const s1 = addDarkSlide(overview.project, `Enterprise AI Ops Security Assessment  ·  ${overview.assessmentDate}`)
+    s1.addText('CONFIDENTIAL · EXECUTIVE BRIEF', {
+      x: 0.4, y: H - 0.8, w: W - 0.8, h: 0.28,
+      fontSize: 8, bold: true, color: '475569', fontFace: 'Courier New', charSpacing: 3,
+    })
+    s1.addText(((overview as Record<string, unknown>).executiveSummary as string | undefined)?.substring(0, 220) + '…', {
+      x: 0.4, y: 2.0, w: W - 0.8, h: 1.8,
+      fontSize: 11, color: 'cbd5e1', fontFace: 'Calibri', paraSpaceAfter: 4,
+    })
+
+    // ─ Slide 2: Risk Exposure ─────────────────────────────────────────────
+    const s2 = addLightSlide('Risk Exposure Summary', `Assessment scope: ${(overview as Record<string, unknown>).scope as string ?? 'Enterprise AI Agent Stack'}`)
+    const bw = 2.4, bh = 1.55, by = 1.35, gap = 0.28
+    const bx0 = (W - (bw * 4 + gap * 3)) / 2
+    statBox(s2, bx0 + 0*(bw+gap), by, bw, bh, 'Critical', counts.critical, '#dc2626')
+    statBox(s2, bx0 + 1*(bw+gap), by, bw, bh, 'High',     counts.high,     '#ea580c')
+    statBox(s2, bx0 + 2*(bw+gap), by, bw, bh, 'Medium',   counts.medium,   '#d97706')
+    statBox(s2, bx0 + 3*(bw+gap), by, bw, bh, 'Low',      low,             '#16a34a')
+    s2.addText(`${counts.total} Total Findings`, {
+      x: 0.4, y: 3.22, w: W - 0.8, h: 0.3,
+      fontSize: 12, bold: true, color: '0f172a', fontFace: 'Calibri', align: 'center',
+    })
+    s2.addText(`Priority Distribution:  P0 (Immediate) · ${counts.p0}   P1 (30 days) · ${counts.p1}   P2 (90 days) · ${counts.p2}`, {
+      x: 0.4, y: 3.58, w: W - 0.8, h: 0.28,
+      fontSize: 11, color: '475569', fontFace: 'Calibri', align: 'center',
+    })
+
+    // ─ Slide 3: Top Risk Scenario ─────────────────────────────────────────
+    const topScenario = (riskStory as Record<string, unknown>)?.topScenario as { title?: string; description?: string; impacts?: string[] } ?? { title: '', description: '' }
+    const s3 = addLightSlide('Top Risk Scenario', 'Highest-impact attack chain identified in assessment')
+    s3.addText(topScenario.title ?? '', {
+      x: 0.5, y: 1.1, w: W - 1, h: 0.45,
+      fontSize: 18, bold: true, color: '0f172a', fontFace: 'Calibri',
+    })
+    s3.addText(topScenario.description ?? '', {
+      x: 0.5, y: 1.62, w: W - 1, h: 2.0,
+      fontSize: 11, color: '334155', fontFace: 'Calibri', paraSpaceAfter: 5,
+    })
+    const topImpacts = topScenario.impacts ?? []
+    if (topImpacts.length) {
+      s3.addText('Business Impacts:', { x: 0.5, y: 3.72, w: W - 1, h: 0.25, fontSize: 10, bold: true, color: '0f172a', fontFace: 'Calibri' })
+      s3.addText(topImpacts.map((imp: string, i: number) => `${i + 1}.  ${imp}`).join('\n'), {
+        x: 0.5, y: 4.0, w: W - 1, h: 1.8,
+        fontSize: 10, color: '475569', fontFace: 'Calibri', paraSpaceAfter: 4,
+      })
+    }
+
+    // ─ Slide 4: Domain Scorecard ─────────────────────────────────────────
+    const s4 = addLightSlide('Domain Risk Scorecard', 'Security posture by domain — score out of 10')
+    const scoreDomains = domains.slice(0, 6)
+    const colW = (W - 1.0) / Math.min(scoreDomains.length, 3)
+    scoreDomains.forEach((d, i) => {
+      const col = i % 3, row = Math.floor(i / 3)
+      const cx = 0.5 + col * colW
+      const cy = 1.15 + row * 2.2
+      const scoreColor = d.severity === 'CRITICAL' ? 'dc2626' : d.severity === 'HIGH' ? 'ea580c' : d.severity === 'MEDIUM' ? 'd97706' : '16a34a'
+      s4.addShape(pptx.ShapeType.rect, { x: cx, y: cy, w: colW - 0.25, h: 1.95, fill: { color: '1e293b' }, line: { color: scoreColor, pt: 1 } })
+      s4.addText(`${d.score}/${d.scoreMax}`, { x: cx, y: cy + 0.18, w: colW - 0.25, h: 0.65, fontSize: 28, bold: true, color: scoreColor, fontFace: 'Calibri', align: 'center' })
+      s4.addText(d.name, { x: cx, y: cy + 0.88, w: colW - 0.25, h: 0.28, fontSize: 10, bold: true, color: 'f1f5f9', fontFace: 'Calibri', align: 'center' })
+      s4.addText(d.issuesSummary ?? '', { x: cx, y: cy + 1.18, w: colW - 0.25, h: 0.5, fontSize: 8, color: '94a3b8', fontFace: 'Calibri', align: 'center' })
+    })
+
+    // ─ Slide 5: Remediation Roadmap ──────────────────────────────────────
+    const s5 = addLightSlide('Prioritized Remediation Roadmap', 'Recommended sequencing based on risk severity and exploitability')
+    const phases = [
+      { label: 'P0 · IMMEDIATE', count: counts.p0, color: 'dc2626', desc: 'Address within 24–72 hours. Active exploitation risk or critical data exposure.' },
+      { label: 'P1 · SHORT-TERM', count: counts.p1, color: 'ea580c', desc: 'Complete within 30 days. High-severity gaps requiring prompt remediation.' },
+      { label: 'P2 · MEDIUM-TERM', count: counts.p2, color: 'd97706', desc: 'Complete within 90 days. Medium-severity findings and hardening measures.' },
+    ]
+    phases.forEach((ph, i) => {
+      const px = 0.5 + i * ((W - 1) / 3)
+      const pw = (W - 1.5) / 3
+      s5.addShape(pptx.ShapeType.rect, { x: px, y: 1.15, w: pw, h: 3.8, fill: { color: '1e293b' }, line: { color: ph.color, pt: 2 } })
+      s5.addText(String(ph.count), { x: px, y: 1.3, w: pw, h: 1.0, fontSize: 52, bold: true, color: ph.color, fontFace: 'Calibri', align: 'center' })
+      s5.addText(ph.label, { x: px, y: 2.42, w: pw, h: 0.3, fontSize: 9, bold: true, color: ph.color, fontFace: 'Courier New', align: 'center', charSpacing: 1 })
+      s5.addText(ph.desc, { x: px + 0.1, y: 2.8, w: pw - 0.2, h: 1.8, fontSize: 9, color: '94a3b8', fontFace: 'Calibri', align: 'center', paraSpaceAfter: 4 })
+    })
+    s5.addText('All timelines assume adequate resources and no scope changes.', {
+      x: 0.4, y: H - 0.38, w: W - 0.8, h: 0.28,
+      fontSize: 8, color: '64748b', fontFace: 'Calibri', align: 'right', italic: true,
+    })
+
+    pptx.writeFile({ fileName: 'AIOP_Executive_Brief.pptx' })
+  }, [counts, low, overview, riskStory, domains])
+
   // Donut chart
   const DONUT_R = 48, DCX = 64, DCY = 64
   const CIRC = 2 * Math.PI * DONUT_R
@@ -190,12 +318,6 @@ ${html}
     })
   })()
 
-  const domains = ((domainScorecards as { domains?: unknown[] }).domains
-    ?? (domainScorecards as unknown[])) as Array<{
-    id: string; name: string; score: number; scoreMax: number;
-    severity: string; issuesSummary: string; trend: string;
-  }>
-
   // Findings items for the scatter chart (REPORT.findings is already the flat array)
   const findingItems = REPORT.findings as unknown as Array<{
     tactic: string; likelihood: number; impact: number; score: number; priority: string
@@ -212,15 +334,31 @@ ${html}
           subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
           severity="CRITICAL"
         />
-        <button
-          onClick={exportOverview}
-          className="no-print flex-shrink-0 ml-4 mt-0.5 flex items-center gap-2 px-4 py-2 bg-[#1d4ed8] hover:bg-[#1e40af] text-white transition-colors rounded-[2px] font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm"
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M6 1v7M3 5.5l3 3 3-3M1 9v1.5a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Export Executive Brief
-        </button>
+        {/* Export dropdown — PPTX or PDF */}
+        <div className="no-print relative group flex-shrink-0 ml-4 mt-0.5">
+          <button className="flex items-center gap-2 px-4 py-2 bg-[#1d4ed8] hover:bg-[#1e40af] text-white transition-colors rounded-[2px] font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M6 1v7M3 5.5l3 3 3-3M1 9v1.5a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Export Brief ▾
+          </button>
+          <div className="absolute top-full right-0 mt-1 hidden group-hover:flex flex-col min-w-[180px] bg-white border border-slate-200 rounded shadow-xl z-50 overflow-hidden">
+            <button
+              onClick={exportPPTX}
+              className="px-4 py-2.5 text-[11px] text-left text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2.5"
+            >
+              <span className="font-mono text-[9px] text-[#1d4ed8] bg-blue-50 border border-blue-200 rounded-[2px] px-1.5 py-0.5">.pptx</span>
+              PowerPoint Deck
+            </button>
+            <button
+              onClick={exportOverview}
+              className="px-4 py-2.5 text-[11px] text-left text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-2.5 border-t border-slate-100"
+            >
+              <span className="font-mono text-[9px] text-[#dc2626] bg-red-50 border border-red-200 rounded-[2px] px-1.5 py-0.5">.pdf</span>
+              Print / PDF
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ── 2. Critical Risk Exposure banner ───────────────────────────── */}
