@@ -84,3 +84,51 @@ id = "Wjh49180TkcimzWoAlVDx"
 uri = "file://artifacts/mockup-sandbox/public/node-icons/it-ops.png"
 type = "image"
 title = "it ops tools"
+
+[[generated]]
+id = "nRQlKg-XFhPdzf6wUwg9C"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-recon.png"
+type = "image"
+title = "recon magnifying glass"
+
+[[generated]]
+id = "_dEZ3IWfaiqLIMSfgu_WC"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-weaponize.png"
+type = "image"
+title = "weaponize dagger"
+
+[[generated]]
+id = "MoHAjm5lOP_eTNtG62fZA"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-deliver.png"
+type = "image"
+title = "deliver email"
+
+[[generated]]
+id = "LpogZaRsMVpu6A9qDMtsA"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-exploit.png"
+type = "image"
+title = "exploit explosion"
+
+[[generated]]
+id = "U62m5-A1UKxsySnYZHuWF"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-install.png"
+type = "image"
+title = "install persistence"
+
+[[generated]]
+id = "wts9EmCLFjXZjk7gU9kqe"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-c2.png"
+type = "image"
+title = "c2 antenna signal"
+
+[[generated]]
+id = "G5-u7uhdy7C-UWJawgxzE"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-impact.png"
+type = "image"
+title = "impact money fraud"
+
+[[generated]]
+id = "U9wZqMV96FEuKJkKyujmt"
+uri = "file://artifacts/mockup-sandbox/src/assets/node-icons/kc-cover.png"
+type = "image"
+title = "cover tracks trash"
