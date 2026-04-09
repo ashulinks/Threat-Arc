@@ -73,7 +73,7 @@ export function ComponentSection() {
                   onClick={() => dispatch({ type: 'DRILL_FINDINGS', filters: {} })}
                   className="text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors"
                 >
-                  View related findings →
+                  Browse all findings →
                 </button>
               </div>
             </div>

@@ -3,15 +3,16 @@ import { getSeverityTokens } from '../../../lib/severity'
 import { SectionHeading } from '../Primitives'
 import { cn } from '../../../lib/utils'
 
-const PHASE_ICONS: Record<string, string> = {
-  Reconnaissance: '🔍',
-  Weaponization: '⚗️',
-  Delivery: '📬',
-  Exploitation: '⚡',
-  Installation: '💾',
-  'Command & Control': '📡',
-  'Actions on Objective': '💥',
-  'Cover Tracks': '🌫️',
+// Phase numbers keyed to the JSON phase name values (not verbose alt names)
+const PHASE_NUMBER: Record<string, string> = {
+  Recon:      '01',
+  Weaponize:  '02',
+  Deliver:    '03',
+  Exploit:    '04',
+  Install:    '05',
+  C2:         '06',
+  Impact:     '07',
+  Cover:      '08',
 }
 
 export function KillChainSection() {
@@ -60,14 +61,14 @@ export function KillChainSection() {
                     ? `${t.bgCard} ${t.border}`
                     : 'bg-tv-bg-panel border-tv-border'
                 )}>
-                  {/* Icon */}
+                  {/* Phase number */}
                   <div className={cn(
-                    'w-9 h-9 rounded-full flex items-center justify-center mb-2 border text-[18px]',
+                    'w-9 h-9 rounded-none flex items-center justify-center mb-2 border font-mono font-bold text-[11px]',
                     isAlert
-                      ? `${t.bgCard} ${t.border}`
-                      : 'bg-tv-bg-raised border-tv-border'
+                      ? `${t.bgCard} ${t.border} ${t.textBright}`
+                      : 'bg-tv-bg-raised border-tv-border text-tv-text-muted'
                   )}>
-                    {PHASE_ICONS[phase.phase] ?? '⚙️'}
+                    {PHASE_NUMBER[phase.phase] ?? String(i + 1).padStart(2, '0')}
                   </div>
 
                   <p className={cn('text-[10px] font-bold uppercase tracking-wider mb-1.5', isAlert ? t.textBright : 'text-tv-text-primary')}>
@@ -88,8 +89,7 @@ export function KillChainSection() {
                     'inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border',
                     isAlert ? `${t.bgCard} ${t.border}` : 'bg-tv-bg-raised border-tv-border'
                   )}>
-                    {isAlert && <span className="text-[8px]">⚠</span>}
-                    <span className={cn('font-mono text-[8px] font-bold', isAlert ? t.textBright : 'text-tv-text-muted')}>
+                      <span className={cn('font-mono text-[8px] font-bold', isAlert ? t.textBright : 'text-tv-text-muted')}>
                       {phase.timeWindow}
                     </span>
                   </div>

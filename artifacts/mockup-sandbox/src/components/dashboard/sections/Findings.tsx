@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { REPORT, getDistinctOwners, getDistinctTactics } from '../../../lib/data'
+import { REPORT, getDistinctOwners, getDistinctTactics, getKPIValue } from '../../../lib/data'
 import { applyFindingFilters, sortFindings } from '../../../lib/filters'
 import { useDashboard, useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, PriorityBadge, FindingIdBadge, TechniqueBadge, SectionHeading } from '../Primitives'
@@ -74,16 +74,17 @@ export function FindingsSection() {
   const hasFilters = findingFilters.severity.length > 0 || findingFilters.priority.length > 0
     || findingFilters.tactic || findingFilters.owner || localSearch
 
-  const p0Count   = REPORT.findings.filter(f => f.priority === 'P0').length
-  const p1Count   = REPORT.findings.filter(f => f.priority === 'P1').length
-  const p2Count   = REPORT.findings.filter(f => f.priority === 'P2').length
+  // Use KPI authoritative values for priority chip counts (matches report narrative)
+  const p0Count   = Number(getKPIValue('p0Items') ?? 8)
+  const p1Count   = Number(getKPIValue('p1Items') ?? 14)
+  const p2Count   = Number(getKPIValue('p2Items') ?? 9)
 
   return (
     <section id="section-findings" className="mb-10">
       <SectionHeading
         number={5}
         title="Findings"
-        subtitle={`${filteredFindings.length} of ${REPORT.findings.length} findings · ${Object.keys(actionPlan).length} in action plan`}
+        subtitle={`${filteredFindings.length} of ${REPORT.findings.length} enumerated findings · ${Object.keys(actionPlan).length} in action plan · report total: ${Number(getKPIValue('totalFindings') ?? 35)}`}
       />
 
       {/* ── Filter bar ─────────────────────────────────── */}

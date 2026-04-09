@@ -6,7 +6,18 @@ import { cn } from '../../../lib/utils'
 
 export function AIRiskSection() {
   const dispatch = useDispatch()
-  const { aiRiskDomains } = REPORT
+  const { aiRiskDomains, findings } = REPORT
+
+  // Build finding lookup set for click guards
+  const findingIdSet = new Set(findings.map(f => f.id))
+  const hasGapItems = aiRiskDomains.some(d => d.items.some(i => i._gap))
+  const hasSeverityMismatch = aiRiskDomains.some(d =>
+    d.items.some(item => {
+      if (!item.linkedFindingId) return false
+      const found = findings.find(f => f.id === item.linkedFindingId)
+      return found && found.severity !== item.severity
+    })
+  )
 
   return (
     <section id="section-ai-risk" className="mb-10">
@@ -34,22 +45,39 @@ export function AIRiskSection() {
               <div className="divide-y divide-tv-border">
                 {domain.items.map((item, i) => {
                   const st = getSeverityTokens(item.severity)
-                  const isClickable = !!item.linkedFindingId
+                  // Guard: only enable drill if finding exists in the main register
+                  const findingExists = !!item.linkedFindingId && findingIdSet.has(item.linkedFindingId)
+                  // Detect severity mismatch between item and its linked finding
+                  const linkedFinding = item.linkedFindingId ? findings.find(f => f.id === item.linkedFindingId) : null
+                  const severityMismatch = linkedFinding && linkedFinding.severity !== item.severity
                   return (
                     <div
                       key={i}
-                      onClick={() => isClickable && dispatch({ type: 'SELECT_FINDING', id: item.linkedFindingId! })}
+                      onClick={() => findingExists && dispatch({ type: 'SELECT_FINDING', id: item.linkedFindingId! })}
                       className={cn(
                         'flex items-center gap-3 px-4 py-2.5 transition-colors',
                         i % 2 === 0 ? 'bg-tv-bg-panel' : 'bg-tv-bg-deep',
-                        isClickable ? 'cursor-pointer hover:bg-tv-bg-hover' : 'cursor-default'
+                        findingExists ? 'cursor-pointer hover:bg-tv-bg-hover' : 'cursor-default'
                       )}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-[11px] text-tv-text-secondary truncate">{item.label}</span>
-                          {item._gap && <span className="text-tv-text-muted text-[9px]" title={item._gap}>★</span>}
-                          {isClickable && <span className="text-[9px] text-[#3b82f6]">→</span>}
+                          {item._gap && (
+                            <span
+                              className="text-tv-text-muted text-[9px] cursor-help"
+                              title={item._gap}
+                            >★</span>
+                          )}
+                          {severityMismatch && (
+                            <span
+                              className="font-mono text-[8px] text-[#f59e0b] bg-tv-sev-med-bg border border-[#78350f] rounded-[2px] px-1 py-0.5"
+                              title={`AI Risk item shows ${item.severity} but linked finding ${item.linkedFindingId} is ${linkedFinding?.severity}`}
+                            >
+                              ≠ FD:{linkedFinding?.severity}
+                            </span>
+                          )}
+                          {findingExists && <span className="text-[9px] text-[#3b82f6]">→</span>}
                         </div>
                         <ProgressBar value={item.score} max={25} severity={item.severity} height={2} className="mt-1 max-w-[120px]" />
                       </div>
@@ -68,12 +96,22 @@ export function AIRiskSection() {
         })}
       </div>
 
-      <div className="mt-3 flex items-center gap-3 text-[10px] text-tv-text-muted">
+      <div className="mt-3 flex items-center gap-3 text-[10px] text-tv-text-muted flex-wrap">
         <span>Score = Likelihood × Impact (max 25)</span>
         <span>·</span>
-        <span>★ Indicative data — tracing to report in progress</span>
-        <span>·</span>
-        <span>→ Click to open linked finding</span>
+        <span>→ Click to open linked finding (only available where finding is in main register)</span>
+        {hasGapItems && (
+          <>
+            <span>·</span>
+            <span>★ Item references finding outside main FD register — see _gap annotation</span>
+          </>
+        )}
+        {hasSeverityMismatch && (
+          <>
+            <span>·</span>
+            <span className="text-[#f59e0b]">≠ FD:X = severity in this domain differs from the linked finding record</span>
+          </>
+        )}
       </div>
     </section>
   )

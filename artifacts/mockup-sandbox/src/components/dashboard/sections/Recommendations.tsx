@@ -155,7 +155,7 @@ export function RecommendationsSection() {
                   {/* Risk reduction + Add to plan */}
                   <div className="flex-shrink-0 flex flex-col items-end gap-3">
                     <div className="text-right">
-                      <p className="font-mono text-[9px] text-tv-text-muted mb-1 uppercase tracking-widest">Risk Reduction</p>
+                      <p className="font-mono text-[9px] text-tv-text-muted mb-1 uppercase tracking-widest">Est. Risk Reduction</p>
                       <p className="font-mono font-bold text-[20px] leading-none text-[#3b82f6]">{rec.riskReductionPct}%</p>
                       <div className="w-[80px] h-[3px] bg-tv-bg-raised mt-1.5 rounded-full overflow-hidden">
                         <div className={cn('h-full rounded-full', c.bar)} style={{ width: `${rec.riskReductionPct}%` }} />

@@ -1,5 +1,4 @@
-import { useMemo } from 'react'
-import { REPORT } from '../../../lib/data'
+import { REPORT, getKPIValue } from '../../../lib/data'
 import { getSeverityTokens } from '../../../lib/severity'
 import { useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, SectionHeading, ProgressBar } from '../Primitives'
@@ -9,15 +8,15 @@ export function OverviewSection() {
   const dispatch = useDispatch()
   const { overview, riskStory, domainScorecards } = REPORT
 
-  // Compute from findings array for full transparency
-  const counts = useMemo(() => ({
-    critical: REPORT.findings.filter(f => f.severity === 'CRITICAL').length,
-    high:     REPORT.findings.filter(f => f.severity === 'HIGH').length,
-    medium:   REPORT.findings.filter(f => f.severity === 'MEDIUM').length,
-    low:      REPORT.findings.filter(f => f.severity === 'LOW').length,
-    p0:       REPORT.findings.filter(f => f.priority === 'P0').length,
-    total:    REPORT.findings.length,
-  }), [])
+  // Use KPI authoritative values — matches report narrative text.
+  // KPI displayedValue takes precedence over raw array count when set.
+  const counts = {
+    critical: Number(getKPIValue('critical') ?? 8),
+    high:     Number(getKPIValue('high')     ?? 13),
+    medium:   Number(getKPIValue('medium')   ?? 11),
+    p0:       Number(getKPIValue('p0Items')  ?? 8),
+    total:    Number(getKPIValue('totalFindings') ?? 35),
+  }
 
   function scrollTo(id: string) {
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth' })

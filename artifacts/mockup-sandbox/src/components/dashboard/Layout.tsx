@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { useDashboard, useDispatch } from '../../store/DashboardStore'
 import { SeverityBadge } from './Primitives'
-import { REPORT } from '../../lib/data'
+import { REPORT, getKPIValue } from '../../lib/data'
 
 // ── Nav structure — three analytical phases ──────────────────
 const NAV_STRUCTURE = [
@@ -83,9 +83,9 @@ export function TopBar() {
   const dispatch = useDispatch()
   const planCount = Object.keys(actionPlan).length
 
-  // Derive finding counts directly from data — credibility
-  const critCount = REPORT.findings.filter(f => f.severity === 'CRITICAL').length
-  const highCount = REPORT.findings.filter(f => f.severity === 'HIGH').length
+  // Use KPI authoritative values — matches report narrative
+  const critCount = Number(getKPIValue('critical') ?? 8)
+  const highCount = Number(getKPIValue('high') ?? 13)
 
   return (
     <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-5 bg-tv-bg-panel border-b border-tv-border">

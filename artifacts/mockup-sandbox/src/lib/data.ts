@@ -74,6 +74,14 @@ export function getReportData(): ReportData {
 
 export const REPORT = getReportData()
 
+// Return the report-authoritative KPI value for headline counts.
+// Uses displayedValue when set (matches report narrative), else value.
+export function getKPIValue(key: string): number | string | undefined {
+  const kpi = raw.kpis.fields.find((k: { key: string }) => k.key === key)
+  if (!kpi) return undefined
+  return kpi.displayedValue !== undefined ? kpi.displayedValue : kpi.value
+}
+
 export function getFindingById(id: string): Finding | undefined {
   return REPORT.findings.find(f => f.id === id)
 }
