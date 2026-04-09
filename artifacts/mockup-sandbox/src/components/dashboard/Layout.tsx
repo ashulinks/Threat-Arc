@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { useDashboard, useDispatch } from '../../store/DashboardStore'
 import { REPORT } from '../../lib/data'
+import logoUrl from '@/assets/threat-arc-mark.png'
 
 // ── Contemporary colored nav icons ────────────────────────────────────────────
 // Each group has a consistent accent color. Icons are 16×16 Lucide-style.
@@ -69,8 +70,10 @@ const NAV_ICONS: Record<string, NavIcon> = {
   'ai-risk': {
     color: C.orange,
     el: <NavSvg color={C.orange}>
-      <path d="M12 2a8 8 0 100 16A8 8 0 0012 2z"/>
-      <path d="M8 14s1.5-2 4-2 4 2 4 2M9 9h.01M15 9h.01"/>
+      {/* CPU chip with exclamation — AI system risk */}
+      <rect x="7" y="7" width="10" height="10" rx="1"/>
+      <path d="M9 2v3M12 2v3M15 2v3M9 19v3M12 19v3M15 19v3M2 9h3M2 12h3M2 15h3M19 9h3M19 12h3M19 15h3"/>
+      <path d="M12 10v2" strokeWidth="2.2"/><circle cx="12" cy="14.2" r="0.6" fill={C.orange}/>
     </NavSvg>,
   },
   'components': {
@@ -174,7 +177,7 @@ export function TopBar() {
       {/* Left: Brand */}
       <div className="flex items-center gap-0">
         <img
-          src={`${import.meta.env.BASE_URL}threat-arc-mark-t.png`}
+          src={logoUrl}
           alt="Threat Arc"
           className="h-7 w-auto mr-3 object-contain select-none"
         />

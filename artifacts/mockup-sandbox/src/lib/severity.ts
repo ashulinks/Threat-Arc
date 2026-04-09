@@ -22,9 +22,9 @@ export function getSeverityTokens(severity: Severity): SeverityTokens {
   switch (severity) {
     case 'CRITICAL':
       return {
-        pill: 'text-[#ef4444]',
-        pillBg: 'bg-tv-sev-crit-bg',
-        pillBorder: 'border-[#7f1d1d]',
+        pill: 'text-white',
+        pillBg: 'bg-[#dc2626]',
+        pillBorder: 'border-[#991b1b]',
         text: 'text-[#dc2626]',
         textBright: 'text-[#ef4444]',
         border: 'border-[#7f1d1d]',
@@ -36,8 +36,8 @@ export function getSeverityTokens(severity: Severity): SeverityTokens {
       }
     case 'HIGH':
       return {
-        pill: 'text-[#f97316]',
-        pillBg: 'bg-tv-sev-high-bg',
+        pill: 'text-white',
+        pillBg: 'bg-[#ea580c]',
         pillBorder: 'border-[#7c2d12]',
         text: 'text-[#ea580c]',
         textBright: 'text-[#f97316]',
@@ -50,9 +50,9 @@ export function getSeverityTokens(severity: Severity): SeverityTokens {
       }
     case 'MEDIUM':
       return {
-        pill: 'text-[#f59e0b]',
-        pillBg: 'bg-tv-sev-med-bg',
-        pillBorder: 'border-[#78350f]',
+        pill: 'text-white',
+        pillBg: 'bg-[#d97706]',
+        pillBorder: 'border-[#92400e]',
         text: 'text-[#d97706]',
         textBright: 'text-[#f59e0b]',
         border: 'border-[#78350f]',
@@ -64,8 +64,8 @@ export function getSeverityTokens(severity: Severity): SeverityTokens {
       }
     case 'LOW':
       return {
-        pill: 'text-[#22c55e]',
-        pillBg: 'bg-tv-sev-low-bg',
+        pill: 'text-white',
+        pillBg: 'bg-[#16a34a]',
         pillBorder: 'border-[#14532d]',
         text: 'text-[#16a34a]',
         textBright: 'text-[#22c55e]',
@@ -78,8 +78,8 @@ export function getSeverityTokens(severity: Severity): SeverityTokens {
       }
     case 'OK':
       return {
-        pill: 'text-[#22c55e]',
-        pillBg: 'bg-tv-sev-low-bg',
+        pill: 'text-white',
+        pillBg: 'bg-[#16a34a]',
         pillBorder: 'border-[#14532d]',
         text: 'text-[#16a34a]',
         textBright: 'text-[#22c55e]',

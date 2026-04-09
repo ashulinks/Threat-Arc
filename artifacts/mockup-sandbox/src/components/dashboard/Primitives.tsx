@@ -35,9 +35,9 @@ interface PriorityBadgeProps {
 
 export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
   const colors: Record<Priority, string> = {
-    P0: 'text-[#ef4444] bg-tv-sev-crit-bg border-[#7f1d1d]',
-    P1: 'text-[#f97316] bg-tv-sev-high-bg border-[#7c2d12]',
-    P2: 'text-[#f59e0b] bg-tv-sev-med-bg border-[#78350f]',
+    P0: 'text-white bg-[#dc2626] border-[#991b1b]',
+    P1: 'text-white bg-[#ea580c] border-[#7c2d12]',
+    P2: 'text-white bg-[#d97706] border-[#92400e]',
   }
   return (
     <span className={cn(

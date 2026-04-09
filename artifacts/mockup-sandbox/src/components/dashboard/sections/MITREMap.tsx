@@ -132,22 +132,16 @@ export function MITRESection() {
                   onClick={() => handleTacticClick(tactic)}
                   title={`Drill findings for ${tactic.name}`}
                   className={cn(
-                    'group border-r border-tv-border last:border-r-0 px-2 py-2.5 text-left transition-all',
-                    maxSev === 'CRITICAL' ? 'bg-[rgba(127,29,29,0.22)] hover:bg-[rgba(127,29,29,0.36)]' :
-                    maxSev === 'HIGH'     ? 'bg-[rgba(124,45,18,0.16)] hover:bg-[rgba(124,45,18,0.28)]' :
-                    'bg-tv-bg-panel hover:bg-tv-bg-hover',
-                    dimmed && 'opacity-20',
-                    isActive && 'ring-b-2'
+                    'group border-r border-[#334155] last:border-r-0 px-2 py-2.5 text-left transition-all',
+                    'bg-[#1e293b] hover:bg-[#263548]',
+                    dimmed && 'opacity-25',
                   )}
-                  style={isActive ? { borderBottom: `2px solid ${SEV_HEX[maxSev]}` } : {}}
+                  style={{ borderBottom: `2px solid ${SEV_HEX[maxSev]}` }}
                 >
-                  <p className={cn('font-mono text-[7.5px] tracking-wider', isActive ? t.textBright : 'text-tv-text-muted')}>
+                  <p className="font-mono text-[7px] tracking-wider text-slate-500">
                     {tactic.id}
                   </p>
-                  <p className={cn(
-                    'text-[9px] font-bold mt-0.5 leading-snug transition-colors',
-                    isActive ? t.textBright : 'text-tv-text-secondary group-hover:text-tv-text-primary'
-                  )}>
+                  <p className="text-[9px] font-bold mt-0.5 leading-snug text-slate-100 group-hover:text-white transition-colors">
                     {tactic.name}
                   </p>
                   <div className="flex items-center gap-1 mt-1.5">
@@ -155,7 +149,7 @@ export function MITRESection() {
                       {tactic.techniques.length}T
                     </span>
                     {findingCt > 0 && (
-                      <span className="text-[7.5px] text-tv-text-muted">· {findingCt}F</span>
+                      <span className="text-[7px] text-slate-500">· {findingCt}F</span>
                     )}
                   </div>
                 </button>
