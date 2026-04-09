@@ -43,109 +43,32 @@ function ArcGauge({ pct, color, label }: { pct: number; color: string; label: st
   )
 }
 
-// ── Bubble Node Chart — for Remediation Timeline ─────────────────────────
-// Three proportional circles connected by a dashed arrow timeline.
-// Circle area encodes finding count, distinct from arc gauges (which encode score).
-interface BubblePhase {
-  label: Priority
-  count: number
-  window: string
-  desc: string
-  color: string
+// ── Collect all page CSS (inline <style> tags + extractable sheets) ─────────
+function collectPageCSS(): string {
+  const parts: string[] = []
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      const rules = Array.from(sheet.cssRules)
+      parts.push(rules.map(r => r.cssText).join('\n'))
+    } catch {
+      // cross-origin sheet — skip
+    }
+  }
+  return parts.join('\n')
 }
 
-function BubbleNodeChart({ phases, onPhaseClick }: {
-  phases: BubblePhase[]
-  onPhaseClick: (label: Priority) => void
-}) {
-  const maxCount = Math.max(...phases.map(p => p.count))
-  const MIN_R = 34, MAX_R = 52
-  const getR = (n: number) => MIN_R + (n / maxCount) * (MAX_R - MIN_R)
-
-  const CY = 60
-  const CX = [115, 295, 475]
-  const VW = 590, VH = 158
-
-  return (
-    <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full select-none" aria-label="Remediation timeline bubble chart">
-      <defs>
-        <marker id="arrow-rtl" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-          <path d="M 0,1 L 6,3.5 L 0,6 z" fill="var(--tv-text-subtle)" />
-        </marker>
-      </defs>
-
-      {phases.map((phase, i) => {
-        const r  = getR(phase.count)
-        const x  = CX[i]
-
-        const nextR = i < phases.length - 1 ? getR(phases[i + 1].count) : 0
-        const lineX1 = x + r + 6
-        const lineX2 = CX[i + 1] - nextR - 6
-
-        const labelBase = CY + r + 4
-
-        return (
-          <g
-            key={phase.label}
-            style={{ cursor: 'pointer' }}
-            onClick={() => onPhaseClick(phase.label)}
-          >
-            {/* Dashed arrow to next bubble */}
-            {i < phases.length - 1 && (
-              <line
-                x1={lineX1} y1={CY}
-                x2={lineX2} y2={CY}
-                stroke="var(--tv-text-subtle)"
-                strokeWidth="1.5"
-                strokeDasharray="5,4"
-                markerEnd="url(#arrow-rtl)"
-              />
-            )}
-
-            {/* Outer glow ring */}
-            <circle cx={x} cy={CY} r={r + 4} fill="none" stroke={phase.color} strokeWidth="1" opacity="0.18" />
-
-            {/* Main bubble */}
-            <circle cx={x} cy={CY} r={r} fill={phase.color} opacity="0.10" />
-            <circle cx={x} cy={CY} r={r} fill="none" stroke={phase.color} strokeWidth="1.8" />
-
-            {/* Count inside */}
-            <text x={x} y={CY - 5} textAnchor="middle" fontSize="22" fontWeight="700" fontFamily="ui-monospace,monospace" fill={phase.color}>
-              {phase.count}
-            </text>
-            <text x={x} y={CY + 11} textAnchor="middle" fontSize="8" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">
-              findings
-            </text>
-
-            {/* Labels below bubble */}
-            <text x={x} y={labelBase + 14} textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="ui-monospace,monospace" fill={phase.color}>
-              {phase.label}
-            </text>
-            <text x={x} y={labelBase + 27} textAnchor="middle" fontSize="10" fontFamily="system-ui,sans-serif" fill="var(--tv-text-secondary)">
-              {phase.desc}
-            </text>
-            <text x={x} y={labelBase + 40} textAnchor="middle" fontSize="8.5" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">
-              {phase.window}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
-// ── OverviewSection ──────────────────────────────────────────────────────
+// ── OverviewSection ──────────────────────────────────────────────────────────
 export function OverviewSection() {
   const dispatch = useDispatch()
   const { overview, riskStory, domainScorecards } = REPORT
 
   const counts = {
-    critical: Number(getKPIValue('critical')     ?? 8),
-    high:     Number(getKPIValue('high')         ?? 13),
-    medium:   Number(getKPIValue('medium')       ?? 11),
-    p0:       Number(getKPIValue('p0Items')      ?? 8),
-    p1:       Number(getKPIValue('p1Items')      ?? 14),
-    p2:       Number(getKPIValue('p2Items')      ?? 9),
+    critical: Number(getKPIValue('critical')      ?? 8),
+    high:     Number(getKPIValue('high')          ?? 13),
+    medium:   Number(getKPIValue('medium')        ?? 11),
+    p0:       Number(getKPIValue('p0Items')       ?? 8),
+    p1:       Number(getKPIValue('p1Items')       ?? 14),
+    p2:       Number(getKPIValue('p2Items')       ?? 9),
     total:    Number(getKPIValue('totalFindings') ?? 35),
   }
   const low = counts.total - counts.critical - counts.high - counts.medium
@@ -154,32 +77,45 @@ export function OverviewSection() {
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // ── Export Executive Brief (print-based, layout-aware) ────────────────
+  // ── Export: open isolated window with only overview HTML + page CSS ────────
+  // This avoids blank-line artifacts from hidden sections in the main document.
   const exportOverview = useCallback(() => {
-    const mainGrid = document.getElementById('overview-main-grid')
-    const sidebar  = document.getElementById('overview-sidebar')
+    const el = document.getElementById('section-overview')
+    if (!el) return
 
-    // Collapse 2-col grid to single-column for print
-    if (mainGrid) mainGrid.style.cssText = 'display:block !important;'
-    if (sidebar)  sidebar.style.cssText  = 'display:grid !important;grid-template-columns:1fr 1fr !important;gap:12px !important;margin-top:16px !important;'
+    const css  = collectPageCSS()
+    const html = el.outerHTML
+    const dark = document.documentElement.classList.contains('dark')
 
-    document.body.classList.add('print-overview')
+    const win = window.open('', '_blank', 'width=1400,height=900')
+    if (!win) { alert('Allow pop-ups to export the Executive Brief.'); return }
 
-    const cleanup = () => {
-      document.body.classList.remove('print-overview')
-      if (mainGrid) mainGrid.style.cssText = ''
-      if (sidebar)  sidebar.style.cssText  = ''
-    }
-    window.addEventListener('afterprint', cleanup, { once: true })
-    // Safety timeout fallback
-    setTimeout(cleanup, 5000)
-
-    window.print()
+    win.document.write(`<!DOCTYPE html>
+<html class="${dark ? 'dark' : ''}">
+<head>
+<meta charset="utf-8">
+<title>AIOP Executive Risk Brief</title>
+<style>
+${css}
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{padding:28px 32px;background:var(--tv-bg-deep,#f8fafc)}
+.no-print{display:none!important}
+@page{margin:1.5cm;size:A4 landscape}
+</style>
+</head>
+<body>
+${html}
+</body>
+</html>`)
+    win.document.close()
+    win.focus()
+    // Give the browser a moment to finish rendering before invoking print
+    setTimeout(() => { win.print(); win.close() }, 600)
   }, [])
 
   // Donut chart
-  const DONUT_R = 48
-  const DCX = 64, DCY = 64
+  const DONUT_R = 48, DCX = 64, DCY = 64
   const CIRC = 2 * Math.PI * DONUT_R
   const donutSegs = (() => {
     const raw = [
@@ -204,16 +140,18 @@ export function OverviewSection() {
     severity: string; issuesSummary: string; trend: string;
   }>
 
-  const remediationPhases: BubblePhase[] = [
-    { label: 'P0', count: counts.p0, window: '0–30 days',   color: '#dc2626', desc: 'Immediate'  },
-    { label: 'P1', count: counts.p1, window: '30–90 days',  color: '#ea580c', desc: 'Short-term' },
-    { label: 'P2', count: counts.p2, window: '90–180 days', color: '#d97706', desc: 'Strategic'  },
+  // Remediation phases — vertical column chart
+  const remediationPhases = [
+    { label: 'P0' as Priority, count: counts.p0, window: '0–30 days',   color: '#dc2626', textColor: 'text-[#ef4444]', desc: 'Immediate'  },
+    { label: 'P1' as Priority, count: counts.p1, window: '30–90 days',  color: '#ea580c', textColor: 'text-[#f97316]', desc: 'Short-term' },
+    { label: 'P2' as Priority, count: counts.p2, window: '90–180 days', color: '#d97706', textColor: 'text-[#fbbf24]', desc: 'Strategic'  },
   ]
+  const maxPhaseCount = Math.max(...remediationPhases.map(p => p.count))
 
   return (
     <section id="section-overview" className="mb-10">
 
-      {/* ── 1. Heading + Export button ──────────────────────────── */}
+      {/* ── 1. Heading + Export button ──────────────────────────────────── */}
       <div className="flex items-start justify-between mb-4">
         <SectionHeading
           number={1}
@@ -221,8 +159,6 @@ export function OverviewSection() {
           subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
           severity="CRITICAL"
         />
-
-        {/* Prominent export button */}
         <button
           onClick={exportOverview}
           className="no-print flex-shrink-0 ml-4 mt-0.5 flex items-center gap-2 px-4 py-2 bg-[#1d4ed8] hover:bg-[#1e40af] text-white transition-colors rounded-[2px] font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm"
@@ -234,7 +170,7 @@ export function OverviewSection() {
         </button>
       </div>
 
-      {/* ── 2. Critical Risk Exposure banner (narrative only) ────── */}
+      {/* ── 2. Critical Risk Exposure banner ───────────────────────────── */}
       <div className="mb-6 flex items-center border border-tv-border border-l-[3px] border-l-[#dc2626] bg-tv-bg-raised overflow-hidden">
         <div className="flex items-center gap-2.5 px-4 py-3 border-r border-tv-border flex-shrink-0">
           <div className="w-1.5 h-5 bg-[#dc2626]" />
@@ -247,8 +183,8 @@ export function OverviewSection() {
         </p>
       </div>
 
-      {/* ── 3. Four KPI Cards ──────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 kpi-grid">
+      {/* ── 3. Four KPI Cards ──────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div className="bg-tv-bg-panel border border-tv-border border-t-[2px] border-t-[#dc2626] px-5 py-4">
           <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-1">Critical Findings</p>
           <div className="flex items-baseline gap-1.5">
@@ -288,14 +224,14 @@ export function OverviewSection() {
         </div>
       </div>
 
-      {/* ── 4. Main body: 2-column (collapses to block in print) ── */}
-      <div id="overview-main-grid" className="grid grid-cols-1 lg:grid-cols-[1fr_252px] gap-6">
+      {/* ── 4. Main body ─────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_252px] gap-6">
 
         {/* Left column */}
         <div className="space-y-5">
 
           {/* Top Risk Scenario */}
-          <div className="border border-tv-border border-l-[3px] border-l-[#ea580c] bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
+          <div className="border border-tv-border border-l-[3px] border-l-[#ea580c] bg-tv-bg-panel">
             <div className="px-5 pt-4 pb-3 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-2">Top Risk Scenario</p>
               <h3 className="text-[14px] font-bold text-[#f97316] leading-snug">{riskStory.topRisk}</h3>
@@ -320,8 +256,8 @@ export function OverviewSection() {
             </div>
           </div>
 
-          {/* ── Remediation Timeline — Bubble Node Chart ─────────────── */}
-          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
+          {/* ── Remediation Timeline — Vertical Column Chart ──────────────── */}
+          <div className="border border-tv-border bg-tv-bg-panel">
             <div className="px-5 pt-4 pb-3 border-b border-tv-border flex items-baseline justify-between">
               <div>
                 <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Remediation Timeline</p>
@@ -333,19 +269,81 @@ export function OverviewSection() {
                 View recommendations →
               </button>
             </div>
-            <div className="px-4 py-5">
-              <BubbleNodeChart
-                phases={remediationPhases}
-                onPhaseClick={(label) => {
-                  dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [label] } })
-                  scrollTo('findings')
-                }}
-              />
+
+            <div className="px-6 pt-5 pb-0">
+              {/* Chart area — bars sit on a baseline grid */}
+              <div className="relative flex items-end gap-0 border-b border-tv-border" style={{ height: 120 }}>
+                {/* Horizontal grid lines */}
+                {[0.25, 0.5, 0.75, 1].map(t => (
+                  <div
+                    key={t}
+                    className="absolute left-0 right-0 border-t border-tv-border"
+                    style={{ bottom: `${t * 100}%`, opacity: 0.5 }}
+                  />
+                ))}
+                {/* Grid value labels */}
+                {[{ t: 0.5, v: Math.round(maxPhaseCount * 0.5) }, { t: 1, v: maxPhaseCount }].map(({ t, v }) => (
+                  <div
+                    key={t}
+                    className="absolute right-0 font-mono text-[8px] text-tv-text-subtle"
+                    style={{ bottom: `calc(${t * 100}% - 1px)`, transform: 'translateY(-50%)' }}
+                  >
+                    {v}
+                  </div>
+                ))}
+
+                {/* Bars */}
+                <div className="flex-1 flex items-end justify-around pr-6 h-full">
+                  {remediationPhases.map((phase) => {
+                    const barH = (phase.count / maxPhaseCount) * 100
+                    return (
+                      <div
+                        key={phase.label}
+                        className="group flex flex-col items-center justify-end h-full cursor-pointer"
+                        style={{ width: 72 }}
+                        onClick={() => {
+                          dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [phase.label] } })
+                          scrollTo('findings')
+                        }}
+                      >
+                        {/* Count above bar */}
+                        <span
+                          className="font-mono font-bold text-[15px] mb-1.5 group-hover:opacity-80 transition-opacity"
+                          style={{ color: phase.color }}
+                        >
+                          {phase.count}
+                        </span>
+                        {/* Bar */}
+                        <div
+                          className="w-10 rounded-t-[2px] group-hover:opacity-90 transition-opacity"
+                          style={{
+                            height: `${barH}%`,
+                            minHeight: 6,
+                            backgroundColor: phase.color,
+                            opacity: 0.82,
+                          }}
+                        />
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Labels below baseline */}
+              <div className="flex items-start justify-around pr-6 pt-3 pb-5">
+                {remediationPhases.map((phase) => (
+                  <div key={phase.label} className="flex flex-col items-center" style={{ width: 72 }}>
+                    <span className={cn('font-mono text-[12px] font-bold', phase.textColor)}>{phase.label}</span>
+                    <span className="text-[10px] text-tv-text-secondary mt-0.5">{phase.desc}</span>
+                    <span className="font-mono text-[8.5px] text-tv-text-muted mt-0.5">{phase.window}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* ── Domain Risk Register — arc gauge cards ─────────────── */}
-          <div style={{ breakInside: 'avoid' }}>
+          {/* ── Domain Risk Register — arc gauge cards ─────────────────── */}
+          <div>
             <div className="flex items-baseline justify-between mb-2.5">
               <div>
                 <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Domain Risk Register</p>
@@ -395,10 +393,10 @@ export function OverviewSection() {
         </div>
 
         {/* Right sidebar */}
-        <div id="overview-sidebar" className="space-y-4">
+        <div className="space-y-4">
 
           {/* Severity donut */}
-          <div className="border border-tv-border bg-tv-bg-panel px-5 py-4" style={{ breakInside: 'avoid' }}>
+          <div className="border border-tv-border bg-tv-bg-panel px-5 py-4">
             <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-4">Risk Exposure Overview</p>
             <div className="flex items-center gap-4">
               <div className="flex-shrink-0">
@@ -433,15 +431,15 @@ export function OverviewSection() {
           </div>
 
           {/* Business Exposure */}
-          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
+          <div className="border border-tv-border bg-tv-bg-panel">
             <div className="px-4 pt-3 pb-1 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Business Exposure</p>
             </div>
             <div className="divide-y divide-tv-border">
               {[
-                { label: 'Revenue at Risk', value: overview.revenueImpact,                                              hot: false },
-                { label: 'Downtime Cost',   value: overview.downtimeCost,                                               hot: true  },
-                { label: 'PII Records',     value: '2M+ customer records',                                              hot: false },
+                { label: 'Revenue at Risk', value: overview.revenueImpact,                                                 hot: false },
+                { label: 'Downtime Cost',   value: overview.downtimeCost,                                                  hot: true  },
+                { label: 'PII Records',     value: '2M+ customer records',                                                 hot: false },
                 { label: 'Compliance',      value: overview.complianceRequirements?.join(' · ') ?? 'SOC 2 · NIST · HIPAA', hot: false },
               ].map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-2 px-4 py-2.5">
@@ -455,7 +453,7 @@ export function OverviewSection() {
           </div>
 
           {/* Platform Context */}
-          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
+          <div className="border border-tv-border bg-tv-bg-panel">
             <div className="px-4 pt-3 pb-1 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Platform Context</p>
             </div>
@@ -476,7 +474,7 @@ export function OverviewSection() {
           </div>
 
           {/* P0 Immediate Action */}
-          <div className="border border-tv-border border-l-[2px] border-l-[#dc2626] bg-tv-bg-panel px-4 py-4" style={{ breakInside: 'avoid' }}>
+          <div className="border border-tv-border border-l-[2px] border-l-[#dc2626] bg-tv-bg-panel px-4 py-4">
             <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-2">Immediate Action Required</p>
             <div className="flex items-baseline gap-2 mb-2">
               <span className="font-mono text-[28px] font-bold text-[#ef4444] leading-none">{counts.p0}</span>
