@@ -15,6 +15,8 @@ export interface ReportData {
     downtimeCost: string
     assessmentDate: string
     overallRisk: Severity
+    businessCriticality?: string
+    complianceRequirements?: string[]
     alertBanner: { title: string; description: string; severity: Severity }
   }
   riskStory: {
