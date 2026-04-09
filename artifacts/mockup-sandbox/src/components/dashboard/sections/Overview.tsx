@@ -43,41 +43,14 @@ function ArcGauge({ pct, color, label }: { pct: number; color: string; label: st
   )
 }
 
-// ── Risk Scatter Chart — Likelihood × Impact bubble chart ───────────────────
-// One bubble per unique (tactic, priority) group.
-// X = avg likelihood, Y = avg impact, size = finding count, color = priority.
-interface RiskBubble {
-  tactic: string
-  priority: 'P0' | 'P1' | 'P2'
-  count: number
-  avgL: number
-  avgI: number
-  scoreMax: number
-}
-
-const PRIORITY_COLOR: Record<string, string> = {
-  P0: '#dc2626',
-  P1: '#ea580c',
-  P2: '#d97706',
-}
-
-// Deterministic jitter patterns for up to 8 items sharing the same coordinate
-// Larger spread keeps bubbles readable when many tactics share the same L/I score
-const JITTER: [number, number][][] = [
-  [[0, 0]],
-  [[-26, 0], [26, 0]],
-  [[0, -26], [-22, 13], [22, 13]],
-  [[-22, -18], [22, -18], [-22, 18], [22, 18]],
-  [[0, -28], [27, -9], [17, 24], [-17, 24], [-27, -9]],
-  [[0, -28], [25, -14], [25, 14], [0, 28], [-25, 14], [-25, -14]],
-  [[0, -30], [26, -15], [26, 15], [0, 30], [-26, 15], [-26, -15], [0, 0]],
-  [[0, -30], [26, -15], [26, 15], [0, 30], [-26, 15], [-26, -15], [-16, 0], [16, 0]],
-]
+// ── Remediation Timeline — Priority swimlane bar chart ───────────────────────
+// Three lanes (P0 / P1 / P2) showing tactic finding counts as horizontal bars.
+// Clean, no overlap, click lane to filter Findings by priority.
 
 const TACTIC_SHORT: Record<string, string> = {
-  'Privilege Escalation':  'Priv. Esc.',
+  'Privilege Escalation':  'Priv. Escalation',
   'Initial Access':        'Initial Access',
-  'Lateral Movement':      'Lateral Mvmt',
+  'Lateral Movement':      'Lateral Movement',
   'Exfiltration':          'Exfiltration',
   'Defense Evasion':       'Def. Evasion',
   'Agentic AI':            'Agentic AI',
@@ -94,144 +67,68 @@ const TACTIC_SHORT: Record<string, string> = {
   'Command & Control':     'C2',
 }
 
-function RiskScatterChart({ items, onBubbleClick }: {
-  items: Array<{ tactic: string; likelihood: number; impact: number; score: number; priority: string }>
-  onBubbleClick: (priority: 'P0' | 'P1' | 'P2') => void
+const LANE_CONFIG = [
+  { priority: 'P0' as const, label: 'P0 · Immediate',   window: '0 – 30 days',    color: '#dc2626', faint: 'rgba(220,38,38,0.05)'  },
+  { priority: 'P1' as const, label: 'P1 · Short-term',  window: '30 – 90 days',   color: '#ea580c', faint: 'rgba(234,88,12,0.05)'  },
+  { priority: 'P2' as const, label: 'P2 · Strategic',   window: '90 – 180 days',  color: '#d97706', faint: 'rgba(217,119,6,0.05)'  },
+]
+
+function RemediationTimeline({ items, onLaneClick }: {
+  items: Array<{ tactic: string; priority: string }>
+  onLaneClick: (priority: 'P0' | 'P1' | 'P2') => void
 }) {
-  // Aggregate by tactic+priority → one bubble each
-  const aggMap = new Map<string, RiskBubble>()
+  const aggMap = new Map<string, { tactic: string; priority: 'P0'|'P1'|'P2'; count: number }>()
   items.forEach(f => {
     const key = `${f.priority}::${f.tactic}`
-    if (!aggMap.has(key)) {
-      aggMap.set(key, { tactic: f.tactic, priority: f.priority as 'P0'|'P1'|'P2', count: 0, avgL: 0, avgI: 0, scoreMax: 0 })
-    }
-    const b = aggMap.get(key)!
-    b.count++
-    b.avgL += f.likelihood
-    b.avgI += f.impact
-    b.scoreMax = Math.max(b.scoreMax, f.score)
+    if (!aggMap.has(key)) aggMap.set(key, { tactic: f.tactic, priority: f.priority as 'P0'|'P1'|'P2', count: 0 })
+    aggMap.get(key)!.count++
   })
-  const bubbles = Array.from(aggMap.values()).map(b => ({ ...b, avgL: b.avgL / b.count, avgI: b.avgI / b.count }))
-
-  // Group bubbles that land at the same rounded coordinate → apply jitter
-  const roundKey = (b: RiskBubble) => `${Math.round(b.avgL)},${Math.round(b.avgI)}`
-  const coordGroups = new Map<string, RiskBubble[]>()
-  bubbles.forEach(b => {
-    const k = roundKey(b)
-    if (!coordGroups.has(k)) coordGroups.set(k, [])
-    coordGroups.get(k)!.push(b)
-  })
-  const jitterMap = new Map<RiskBubble, [number, number]>()
-  coordGroups.forEach(group => {
-    const pat = JITTER[Math.min(group.length - 1, JITTER.length - 1)]
-    group.forEach((b, i) => jitterMap.set(b, pat[i] ?? [0, 0]))
-  })
-
-  // Chart geometry
-  const CL = 72, CR = 540, CT = 12, CB = 220
-  const STEP_X = (CR - CL) / 4   // per likelihood unit
-  const STEP_Y = (CB - CT) / 4   // per impact unit
-  const cx = (l: number) => CL + (l - 1) * STEP_X
-  const cy = (i: number) => CB - (i - 1) * STEP_Y
-  const bR  = (count: number) => 7 + count * 4  // count 1→11, 2→15, 3→19
-
-  const VW = 590, VH = 295
-
-  // Label placement: default right; flip left near right edge
-  const labelAnchor = (bx: number, r: number) => bx + r + 42 > CR ? 'end' : 'start'
-  const labelX      = (bx: number, r: number) => bx + r + 42 > CR ? bx - r - 4 : bx + r + 4
+  const all = Array.from(aggMap.values())
+  const maxCount = Math.max(1, ...all.map(b => b.count))
 
   return (
-    <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full" aria-label="Risk scatter chart: Likelihood vs Impact">
-      {/* Grid lines */}
-      {[1, 2, 3, 4, 5].map(v => (
-        <g key={v}>
-          <line x1={cx(v)} y1={CT} x2={cx(v)} y2={CB} stroke="var(--tv-border)" strokeWidth="0.8" />
-          <line x1={CL} y1={cy(v)} x2={CR} y2={cy(v)} stroke="var(--tv-border)" strokeWidth="0.8" />
-        </g>
-      ))}
-
-      {/* Quadrant reference lines (≥3 likelihood, ≥4 impact) */}
-      <line x1={cx(3)} y1={CT} x2={cx(3)} y2={CB} stroke="var(--tv-border-med)" strokeWidth="1" strokeDasharray="4,3" opacity="0.7" />
-      <line x1={CL} y1={cy(4)} x2={CR} y2={cy(4)} stroke="var(--tv-border-med)" strokeWidth="1" strokeDasharray="4,3" opacity="0.7" />
-
-      {/* Quadrant corner labels */}
-      <text x={CR - 5} y={CT + 11} textAnchor="end" fontSize="7" fontFamily="ui-monospace,monospace" fill="var(--tv-text-subtle)" opacity="0.6">DANGER ZONE ▲</text>
-      <text x={CL + 5} y={CB - 8}  textAnchor="start" fontSize="7" fontFamily="ui-monospace,monospace" fill="var(--tv-text-subtle)" opacity="0.45">MONITOR ▼</text>
-
-      {/* Chart border */}
-      <rect x={CL} y={CT} width={CR - CL} height={CB - CT} fill="none" stroke="var(--tv-border)" strokeWidth="0.8" />
-
-      {/* Bubbles — P0 always labeled; P1/P2 only labeled when count ≥ 2 */}
-      {bubbles.map((b) => {
-        const [jx, jy] = jitterMap.get(b) ?? [0, 0]
-        const bx = cx(b.avgL) + jx
-        const by = cy(b.avgI) + jy
-        const r   = bR(b.count)
-        const col = PRIORITY_COLOR[b.priority] ?? '#6b7280'
-        const short = TACTIC_SHORT[b.tactic] ?? b.tactic
-
-        // Label visibility: always show for P0 (critical), show for P1/P2 only if count ≥ 2
-        const showLabel = b.priority === 'P0' || b.count >= 2
-        const anchor = labelAnchor(bx, r)
-        const lx = labelX(bx, r)
-
+    <div className="space-y-2.5">
+      {LANE_CONFIG.map(lane => {
+        const laneItems = all.filter(b => b.priority === lane.priority).sort((a, b) => b.count - a.count)
+        const total = laneItems.reduce((s, i) => s + i.count, 0)
         return (
-          <g
-            key={`${b.priority}::${b.tactic}`}
-            style={{ cursor: 'pointer' }}
-            onClick={() => onBubbleClick(b.priority)}
+          <div
+            key={lane.priority}
+            className="border border-tv-border cursor-pointer hover:opacity-90 transition-opacity rounded-[1px] overflow-hidden"
+            style={{ borderLeftWidth: '3px', borderLeftColor: lane.color }}
+            onClick={() => onLaneClick(lane.priority)}
           >
-            {/* Glow ring */}
-            <circle cx={bx} cy={by} r={r + 3} fill={col} opacity="0.1" />
-            {/* Main bubble */}
-            <circle cx={bx} cy={by} r={r} fill={col} opacity="0.15" />
-            <circle cx={bx} cy={by} r={r} fill="none" stroke={col} strokeWidth={b.priority === 'P0' ? '2' : '1.5'} />
-            {/* Count label inside large bubbles */}
-            {r >= 14 && (
-              <text x={bx} y={by + 4} textAnchor="middle" fontSize="10" fontWeight="700" fontFamily="ui-monospace,monospace" fill={col}>{b.count}</text>
-            )}
-            {/* Tactic label beside bubble */}
-            {showLabel && (
-              <text
-                x={lx} y={by + 4}
-                textAnchor={anchor}
-                fontSize="8.5"
-                fontFamily="system-ui,sans-serif"
-                fontWeight={b.priority === 'P0' ? '600' : '400'}
-                fill={b.priority === 'P0' ? col : 'var(--tv-text-secondary)'}
-              >{short}</text>
-            )}
-          </g>
+            {/* Lane header */}
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-tv-border" style={{ backgroundColor: lane.faint }}>
+              <span className="font-mono text-[9px] font-bold" style={{ color: lane.color }}>{lane.label}</span>
+              <span className="font-mono text-[8px] text-tv-text-subtle">{lane.window}</span>
+              <span className="ml-auto font-mono text-[8px] text-tv-text-muted">{total} finding{total !== 1 ? 's' : ''}</span>
+            </div>
+            {/* Tactic bars */}
+            <div className="px-4 py-3 grid grid-cols-2 gap-x-8 gap-y-2" style={{ backgroundColor: 'var(--tv-bg-panel)' }}>
+              {laneItems.map(item => {
+                const barPct = (item.count / maxCount) * 100
+                const short = TACTIC_SHORT[item.tactic] ?? item.tactic
+                return (
+                  <div key={item.tactic} className="flex items-center gap-2.5">
+                    <span className="text-[10px] text-tv-text-secondary w-[108px] flex-shrink-0 truncate">{short}</span>
+                    <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                      <div className="flex-1 bg-tv-bg-raised rounded-[1px] overflow-hidden h-2">
+                        <div
+                          className="h-full rounded-[1px] transition-all"
+                          style={{ width: `${barPct}%`, backgroundColor: lane.color, opacity: 0.65 }}
+                        />
+                      </div>
+                      <span className="font-mono text-[9px] text-tv-text-muted w-3 flex-shrink-0 text-right">{item.count}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         )
       })}
-
-      {/* X axis labels */}
-      {[1, 2, 3, 4, 5].map(v => (
-        <text key={v} x={cx(v)} y={CB + 14} textAnchor="middle" fontSize="9" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">{v}</text>
-      ))}
-      {/* Y axis labels */}
-      {[1, 2, 3, 4, 5].map(v => (
-        <text key={v} x={CL - 8} y={cy(v) + 4} textAnchor="end" fontSize="9" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">{v}</text>
-      ))}
-
-      {/* Axis titles */}
-      <text x={(CL + CR) / 2} y={CB + 28} textAnchor="middle" fontSize="8" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)" letterSpacing="1">LIKELIHOOD →</text>
-      <text x={16} y={(CT + CB) / 2} textAnchor="middle" fontSize="8" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)" letterSpacing="1" transform={`rotate(-90, 16, ${(CT + CB) / 2})`}>↑ IMPACT</text>
-
-      {/* Legend */}
-      {[
-        { label: 'P0 · Immediate (0–30d)',   color: '#dc2626' },
-        { label: 'P1 · Short-term (30–90d)', color: '#ea580c' },
-        { label: 'P2 · Strategic (90–180d)', color: '#d97706' },
-      ].map((item, i) => (
-        <g key={item.label} transform={`translate(${CL + i * 160}, ${VH - 12})`}>
-          <circle cx={6} cy={0} r={6} fill={item.color} opacity="0.2" />
-          <circle cx={6} cy={0} r={6} fill="none" stroke={item.color} strokeWidth="1.5" />
-          <text x={16} y={4} fontSize="8.5" fontFamily="system-ui,sans-serif" fill="var(--tv-text-muted)">{item.label}</text>
-        </g>
-      ))}
-    </svg>
+    </div>
   )
 }
 
@@ -286,7 +183,7 @@ export function OverviewSection() {
 <html class="${dark ? 'dark' : ''}">
 <head>
 <meta charset="utf-8">
-<title>AIOP Executive Risk Brief</title>
+<title>AIOP Executive Brief</title>
 <style>
 ${css}
 *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
@@ -344,7 +241,7 @@ ${html}
       <div className="flex items-start justify-between mb-4">
         <SectionHeading
           number={1}
-          title="Executive Risk Brief"
+          title="Executive Brief"
           subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
           severity="CRITICAL"
         />
@@ -445,23 +342,23 @@ ${html}
             </div>
           </div>
 
-          {/* ── Remediation Timeline — Risk Scatter (Likelihood × Impact) ── */}
+          {/* ── Remediation Timeline — Priority swimlane bars ───────────── */}
           <div className="border border-tv-border bg-tv-bg-panel">
             <div className="px-5 pt-4 pb-3 border-b border-tv-border flex items-baseline justify-between">
               <div>
-                <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Remediation Timeline · Risk Distribution</p>
+                <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Remediation Timeline</p>
                 <p className="text-[11px] text-tv-text-muted mt-0.5">
-                  {findingItems.length} findings by tactic — bubble size = finding count · click to filter by priority
+                  {findingItems.length} findings · click a lane to filter by priority
                 </p>
               </div>
               <button onClick={() => scrollTo('recommendations')} className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors">
                 View recommendations →
               </button>
             </div>
-            <div className="px-3 pt-3 pb-2">
-              <RiskScatterChart
+            <div className="px-4 pt-4 pb-4">
+              <RemediationTimeline
                 items={findingItems}
-                onBubbleClick={(priority) => {
+                onLaneClick={(priority) => {
                   dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [priority] } })
                   scrollTo('findings')
                 }}
