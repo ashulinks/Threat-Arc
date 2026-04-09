@@ -124,6 +124,26 @@ const NODE_ICONS: Record<string, string> = {
     'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
 }
 
+// ── Per-node illustration images (served from public/node-icons/) ──
+const NODE_IMAGES: Record<string, string> = {
+  'node-internet':           'node-icons/internet.png',
+  'node-malicious-email':    'node-icons/malicious-email.png',
+  'node-sendgrid':           'node-icons/sendgrid.png',
+  'node-cs-agent':           'node-icons/cs-agent.png',
+  'node-prompt-injection':   'node-icons/prompt-injection.png',
+  'node-redis':              'node-icons/redis.png',
+  'node-financial-agent':    'node-icons/financial-agent.png',
+  'node-banking-api':        'node-icons/banking-api.png',
+  'node-s3-audit':           'node-icons/s3-audit.png',
+  'node2-phishing':          'node-icons/phishing.png',
+  'node2-api-key':           'node-icons/api-key.png',
+  'node2-compromised-agent': 'node-icons/compromised-agent.png',
+  'node2-grpc':              'node-icons/grpc.png',
+  'node2-finance-agents':    'node-icons/financial-agent.png',
+  'node2-data-agents':       'node-icons/redis.png',
+  'node2-it-ops':            'node-icons/it-ops.png',
+}
+
 // ── Position calculations ─────────────────────────────────────────
 type Pos = { x: number; y: number; col: number; row: number }
 
@@ -217,7 +237,10 @@ function CircleNode({
   onClick: () => void
 }) {
   const cfg      = NODE_CFG[node.type] ?? NODE_CFG.entry
-  const iconPath = NODE_ICONS[node.id] ?? cfg.iconPath   // semantic icon per node, fallback to type icon
+  const iconPath = NODE_ICONS[node.id] ?? cfg.iconPath
+  const imgFile  = NODE_IMAGES[node.id]
+  // Resolve public-dir image via Vite BASE_URL (e.g. /__mockup/node-icons/...)
+  const imgSrc   = imgFile ? `${import.meta.env.BASE_URL}${imgFile}` : null
   const safeSev  = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
     ? node.severity as Severity : 'LOW'
   const dot    = SEV_DOT[safeSev]
@@ -231,10 +254,10 @@ function CircleNode({
     >
       {/* ── Circle ─────────────────────────────────────────── */}
       <div
-        className="absolute rounded-full flex items-center justify-center transition-all"
+        className="absolute rounded-full flex items-center justify-center transition-all overflow-hidden"
         style={{
           left: -R, top: -R, width: D, height: D,
-          background: 'var(--tv-bg-base)',
+          background: imgSrc ? 'var(--tv-bg-base)' : cfg.bg,
           border: `2.5px solid ${cfg.borderColor}`,
           boxShadow: selected
             ? `0 0 0 4px ${cfg.borderColor}35, 0 4px 16px ${cfg.borderColor}30`
@@ -242,11 +265,21 @@ function CircleNode({
           zIndex: selected ? 20 : 10,
         }}
       >
-        {/* SVG icon — semantic per node, type fallback */}
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-          stroke={cfg.borderColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d={iconPath} />
-        </svg>
+        {imgSrc ? (
+          /* Illustration image — fills circle with slight inset padding */
+          <img
+            src={imgSrc}
+            alt={node.label}
+            className="w-full h-full object-contain p-1.5 select-none pointer-events-none"
+            draggable={false}
+          />
+        ) : (
+          /* SVG icon fallback */
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+            stroke={cfg.borderColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d={iconPath} />
+          </svg>
+        )}
 
         {/* Severity dot — top-right overlay */}
         <div

@@ -1,0 +1,86 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "EHjGhdZgThc8thwXI1E9d"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/internet.png"
+type = "image"
+title = "internet globe"
+
+[[generated]]
+id = "1mnveIIyp39M6XzQemuNb"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/malicious-email.png"
+type = "image"
+title = "malicious email"
+
+[[generated]]
+id = "VfSt6DZKny0r02liTOiJ3"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/sendgrid.png"
+type = "image"
+title = "sendgrid webhook"
+
+[[generated]]
+id = "L_w5FDkiQvVrEmTtWvTQE"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/cs-agent.png"
+type = "image"
+title = "cs agent bot"
+
+[[generated]]
+id = "YUzA6ZAu_esuDZf_Egb4M"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/prompt-injection.png"
+type = "image"
+title = "prompt injection"
+
+[[generated]]
+id = "EerHcgQolCRyF87qQew5j"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/redis.png"
+type = "image"
+title = "redis cache"
+
+[[generated]]
+id = "k25moLMvrZkka7cyVAXs-"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/financial-agent.png"
+type = "image"
+title = "financial agent"
+
+[[generated]]
+id = "Te22K5omxrJDGR8fesDn3"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/banking-api.png"
+type = "image"
+title = "banking api"
+
+[[generated]]
+id = "N-avjLLAZC37Pb4RFMa95"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/s3-audit.png"
+type = "image"
+title = "s3 audit storage"
+
+[[generated]]
+id = "TbcxAZsYSKOE_HPrzqphV"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/phishing.png"
+type = "image"
+title = "phishing email"
+
+[[generated]]
+id = "yFyx4kihEaXucSQs-FOqR"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/api-key.png"
+type = "image"
+title = "api key"
+
+[[generated]]
+id = "DJuLRzNzvBqTvsK-D6aSh"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/compromised-agent.png"
+type = "image"
+title = "compromised agent"
+
+[[generated]]
+id = "EY9dqRP0Vox5eE0tEHND3"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/grpc.png"
+type = "image"
+title = "grpc network"
+
+[[generated]]
+id = "Wjh49180TkcimzWoAlVDx"
+uri = "file://artifacts/mockup-sandbox/public/node-icons/it-ops.png"
+type = "image"
+title = "it ops tools"
