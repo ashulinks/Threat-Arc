@@ -1,11 +1,9 @@
 import { REPORT } from '../../../lib/data'
-import { useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, EvidenceBlock, SectionHeading } from '../Primitives'
 import { getSeverityTokens } from '../../../lib/severity'
 import { cn } from '../../../lib/utils'
 
 export function ComponentSection() {
-  const dispatch = useDispatch()
   const { archComponents } = REPORT
 
   return (
@@ -67,15 +65,6 @@ export function ComponentSection() {
                 )}
               </div>
 
-              {/* Drill link */}
-              <div className="px-4 py-2 border-t border-tv-border">
-                <button
-                  onClick={() => dispatch({ type: 'DRILL_FINDINGS', filters: {} })}
-                  className="text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors"
-                >
-                  Browse all findings →
-                </button>
-              </div>
             </div>
           )
         })}
