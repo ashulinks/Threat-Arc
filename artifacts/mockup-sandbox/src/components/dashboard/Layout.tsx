@@ -196,7 +196,7 @@ export function TopBar() {
           <span className="text-[9px] bg-tv-bg-panel border border-tv-border rounded-[2px] px-1 py-0.5">⌘K</span>
         </button>
         <button
-          onClick={() => document.getElementById('section-action-plan')?.scrollIntoView({ behavior: 'smooth' })}
+          onClick={() => dispatch({ type: 'TOGGLE_ACTION_PLAN_PANEL' })}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-tv-bg-raised border border-tv-border rounded-[2px] text-[10px] font-mono text-tv-text-secondary hover:border-[#2563eb] transition-all"
         >
           <span>Plan</span>
