@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { REPORT } from '../../../lib/data'
 import { getSeverityTokens } from '../../../lib/severity'
 import { useDispatch } from '../../../store/DashboardStore'
@@ -7,26 +7,26 @@ import { cn } from '../../../lib/utils'
 import type { AttackPathNode, AttackPathEdge, NodeType, Severity } from '../../../types'
 
 // ── Layout constants ──────────────────────────────────────────────
-const R        = 34    // circle radius (px)
-const COL_GAP  = 176   // center-to-center horizontal spacing
+const R        = 36    // circle radius (px)
+const COL_GAP  = 160   // center-to-center horizontal spacing
 const ROW_GAP  = 130   // center-to-center vertical spacing
-const PHASE_H  = 22    // phase label strip height
-const LEFT_PAD = R + 24  // left offset so leftmost circle isn't clipped
-const TOP_PAD  = PHASE_H + 20 + R  // y position of first-row circle center
-const LABEL_W  = 108   // label text area width (centered under circle)
+const LEFT_PAD = R + 28  // left offset so leftmost circle isn't clipped
+const TOP_PAD  = R + 24  // y of top-row circle center (no phase strip)
+const LABEL_W  = 110   // label text area width (centered under circle)
 
-// ── Hardcoded grid layout per tab ────────────────────────────────
+// ── Hardcoded grid layout per tab ─────────────────────────────────
+// ap1: 3-row diamond — main path through middle, branches up/down
 const LAYOUTS: Record<string, Record<string, { col: number; row: number }>> = {
   ap1: {
-    'node-internet':        { col: 0, row: 0 },
-    'node-malicious-email': { col: 1, row: 0 },
-    'node-sendgrid':        { col: 2, row: 0 },
-    'node-cs-agent':        { col: 3, row: 0 },
-    'node-prompt-injection':{ col: 4, row: 0 },
-    'node-redis':           { col: 3, row: 1 },
-    'node-financial-agent': { col: 5, row: 0 },
-    'node-banking-api':     { col: 6, row: 0 },
-    'node-s3-audit':        { col: 6, row: 1 },
+    'node-internet':        { col: 0, row: 1 },  // middle — entry
+    'node-malicious-email': { col: 1, row: 1 },  // middle — vector
+    'node-sendgrid':        { col: 2, row: 1 },  // middle — delivery
+    'node-cs-agent':        { col: 3, row: 1 },  // middle — foothold
+    'node-prompt-injection':{ col: 4, row: 0 },  // top — technique branch up
+    'node-redis':           { col: 4, row: 2 },  // bottom — persistence branch down
+    'node-financial-agent': { col: 5, row: 1 },  // middle — pivot/impact
+    'node-banking-api':     { col: 6, row: 0 },  // top — exfil/impact
+    'node-s3-audit':        { col: 6, row: 2 },  // bottom — cover tracks
   },
   ap2: {
     'node2-phishing':            { col: 0, row: 1 },
@@ -37,12 +37,6 @@ const LAYOUTS: Record<string, Record<string, { col: number; row: number }>> = {
     'node2-data-agents':         { col: 4, row: 1 },
     'node2-it-ops':              { col: 4, row: 2 },
   },
-}
-
-// Phase labels per tab — derived from actual attack kill-chain phases
-const PHASE_LABELS: Record<string, string[]> = {
-  ap1: ['Entry', 'Vector', 'Delivery', 'Foothold', 'Technique', 'Pivot', 'Impact'],
-  ap2: ['Entry', 'Credential', 'Foothold', 'Lateral', 'Blast Radius'],
 }
 
 // ── Node type visual config ───────────────────────────────────────
@@ -482,15 +476,27 @@ export function AttackPathSection() {
   const [activeScenarioIdx, setActiveScenarioIdx] = useState(0)
   const [activeTabIdx,      setActiveTabIdx]      = useState(0)
   const [selectedNode,      setSelectedNode]      = useState<AttackPathNode | null>(null)
+  const [scale,             setScale]             = useState(1)
+  const canvasWrapRef = useRef<HTMLDivElement>(null)
 
+  // ── Auto-scale: fit natural diagram width into container, no scrollbar ──
   const scenario = attackPathScenarios[activeScenarioIdx]
-  if (!scenario) return null
-  const tab = scenario.tabs[activeTabIdx]
-  if (!tab) return null
+  const tab = scenario?.tabs[activeTabIdx]
+  const positions = tab ? buildPositions(tab.id, tab.nodes) : {}
+  const { w: svgW, h: svgH } = tab ? canvasSize(positions) : { w: 1, h: 1 }
 
-  const positions = buildPositions(tab.id, tab.nodes)
-  const { w: svgW, h: svgH } = canvasSize(positions)
-  const phases = PHASE_LABELS[tab.id] ?? []
+  useEffect(() => {
+    const el = canvasWrapRef.current
+    if (!el) return
+    const update = () => setScale(Math.min(1, el.clientWidth / svgW))
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [svgW])
+
+  if (!scenario) return null
+  if (!tab) return null
 
   function handleNodeClick(node: AttackPathNode) {
     setSelectedNode(prev => (prev?.id === node.id ? null : node))
@@ -581,33 +587,26 @@ export function AttackPathSection() {
         {/* ── Canvas ───────────────────────────────────────── */}
         <div className="bg-tv-bg-deep border border-tv-border rounded-md overflow-hidden">
 
-          {/* Diagram area — dotted grid background */}
-          <div className="overflow-x-auto"
+          {/* Dotted-grid wrapper — auto-scales so no horizontal scroll ever appears */}
+          <div
+            ref={canvasWrapRef}
+            className="w-full overflow-hidden"
             style={{
               backgroundImage: 'radial-gradient(circle, var(--tv-border) 1px, transparent 1px)',
               backgroundSize: '22px 22px',
-              padding: '0 0 0 0',
+              height: svgH * scale,
             }}
           >
-            <div className="relative overflow-visible" style={{ width: svgW, height: svgH }}>
-
-              {/* Phase column labels */}
-              {phases.map((phase, i) => (
-                <div
-                  key={phase}
-                  className="absolute text-center"
-                  style={{
-                    left: LEFT_PAD + i * COL_GAP - 50,
-                    top: 6,
-                    width: 100,
-                  }}
-                >
-                  <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">
-                    {phase}
-                  </span>
-                </div>
-              ))}
-
+            {/* Inner diagram — scaled to fit container */}
+            <div
+              className="relative"
+              style={{
+                width: svgW,
+                height: svgH,
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+              }}
+            >
               {/* SVG edges (behind nodes) */}
               <svg
                 className="absolute inset-0 pointer-events-none overflow-visible"
@@ -619,13 +618,13 @@ export function AttackPathSection() {
                     <marker
                       key={m.id}
                       id={m.id}
-                      markerWidth="5"
-                      markerHeight="5"
-                      refX="4"
-                      refY="2.5"
+                      markerWidth="6"
+                      markerHeight="6"
+                      refX="5"
+                      refY="3"
                       orient="auto"
                     >
-                      <polygon points="0 0, 5 2.5, 0 5" fill={m.fill} />
+                      <polygon points="0 0, 6 3, 0 6" fill={m.fill} />
                     </marker>
                   ))}
                 </defs>
@@ -641,17 +640,17 @@ export function AttackPathSection() {
                       key={i}
                       d={d}
                       stroke={color}
-                      strokeWidth={primary ? 2 : 1.5}
+                      strokeWidth={primary ? 2.5 : 1.5}
                       fill="none"
                       strokeDasharray={dashed ? '6 3' : undefined}
-                      opacity={primary ? 0.9 : 0.35}
+                      opacity={primary ? 0.92 : 0.4}
                       markerEnd={`url(#${markerId(edge.style)})`}
                     />
                   )
                 })}
               </svg>
 
-              {/* Nodes (above edges) — positioned at circle center */}
+              {/* Nodes — positioned at circle center */}
               {tab.nodes.map(node => {
                 const pos = positions[node.id]
                 if (!pos) return null
