@@ -132,16 +132,16 @@ export function MITRESection() {
                   onClick={() => handleTacticClick(tactic)}
                   title={`Drill findings for ${tactic.name}`}
                   className={cn(
-                    'group border-r border-[#334155] last:border-r-0 px-2 py-2.5 text-left transition-all',
-                    'bg-[#1e293b] hover:bg-[#263548]',
-                    dimmed && 'opacity-25',
+                    'group border-r border-[#1d4ed8] last:border-r-0 px-2 py-2.5 text-left transition-all',
+                    'bg-[#1e40af] hover:bg-[#1d4ed8]',
+                    dimmed && 'opacity-30',
                   )}
                   style={{ borderBottom: `2px solid ${SEV_HEX[maxSev]}` }}
                 >
-                  <p className="font-mono text-[7px] tracking-wider text-slate-500">
+                  <p className="font-mono text-[7px] tracking-wider text-blue-300">
                     {tactic.id}
                   </p>
-                  <p className="text-[9px] font-bold mt-0.5 leading-snug text-slate-100 group-hover:text-white transition-colors">
+                  <p className="text-[9px] font-bold mt-0.5 leading-snug text-white group-hover:text-blue-50 transition-colors">
                     {tactic.name}
                   </p>
                   <div className="flex items-center gap-1 mt-1.5">
@@ -149,7 +149,7 @@ export function MITRESection() {
                       {tactic.techniques.length}T
                     </span>
                     {findingCt > 0 && (
-                      <span className="text-[7px] text-slate-500">· {findingCt}F</span>
+                      <span className="text-[7px] text-blue-300">· {findingCt}F</span>
                     )}
                   </div>
                 </button>

@@ -403,46 +403,52 @@ export function AttackPathSection() {
       <SectionHeading
         number={3}
         title="Attack Path Visualization"
-        subtitle="Interactive scenario map — every node grounded in report evidence"
+        subtitle="Hover any node for document evidence from your uploaded files · Click nodes to open findings · Two critical scenarios"
       />
 
-      {/* Scenario selector */}
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {attackPathScenarios.map((s, i) => (
-          <button
-            key={s.id}
-            onClick={() => { setActiveScenarioIdx(i); setActiveTabIdx(0); setSelectedNode(null) }}
-            className={cn(
-              'flex items-center gap-2 px-3 py-2 rounded-[3px] border text-[11px] font-medium transition-all',
-              activeScenarioIdx === i
-                ? 'bg-tv-accent-bg border-tv-accent text-tv-accent-text'
-                : 'bg-tv-bg-raised border-tv-border text-tv-text-muted hover:border-tv-border-med hover:text-tv-text-secondary'
-            )}
-          >
-            <SeverityBadge severity={s.severity} size="sm" />
-            <span>{s.label}</span>
-            <span className="font-mono text-[9px] opacity-60">Risk {s.score}/{s.scoreMax}</span>
-          </button>
-        ))}
-      </div>
+      {/* Scenario card header */}
+      <div className="bg-tv-bg-panel border border-tv-border rounded-md mb-4 overflow-hidden">
+        {/* Scenario selector row — only shown if multiple scenarios */}
+        {attackPathScenarios.length > 1 && (
+          <div className="flex border-b border-tv-border">
+            {attackPathScenarios.map((s, i) => (
+              <button
+                key={s.id}
+                onClick={() => { setActiveScenarioIdx(i); setActiveTabIdx(0); setSelectedNode(null) }}
+                className={cn(
+                  'px-4 py-2 text-[10px] font-medium border-b-2 whitespace-nowrap transition-all',
+                  activeScenarioIdx === i
+                    ? 'border-[#2563eb] text-tv-text-primary'
+                    : 'border-transparent text-tv-text-muted hover:text-tv-text-secondary'
+                )}
+              >
+                Scenario {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
+        {/* Scenario info + tabs */}
+        <div className="px-4 pt-4 pb-3">
+          <p className="text-[14px] font-bold text-tv-text-primary leading-snug mb-1">
+            {scenario.label}
+          </p>
+          <p className="text-[11px] text-tv-text-muted mb-4 leading-relaxed">
+            {scenario.subtitle}
+          </p>
 
-        {/* ── Canvas ───────────────────────────────────────── */}
-        <div className="bg-tv-bg-deep border border-tv-border rounded-md overflow-hidden">
-
-          {/* Tab bar (if multiple paths) */}
+          {/* Path tab pills */}
           {scenario.tabs.length > 1 && (
-            <div className="flex border-b border-tv-border">
+            <div className="flex gap-2 flex-wrap">
               {scenario.tabs.map((t, i) => (
                 <button
                   key={t.id}
                   onClick={() => { setActiveTabIdx(i); setSelectedNode(null) }}
                   className={cn(
-                    'px-4 py-2 text-[10px] font-medium border-b-2 whitespace-nowrap transition-all',
+                    'px-4 py-1.5 rounded-full border text-[11px] font-medium whitespace-nowrap transition-all',
                     activeTabIdx === i
-                      ? 'border-[#2563eb] text-tv-text-primary bg-tv-accent-bg'
-                      : 'border-transparent text-tv-text-muted hover:text-tv-text-secondary'
+                      ? 'border-[#2563eb] text-[#2563eb] bg-[#eff6ff]'
+                      : 'border-tv-border-med text-tv-text-muted hover:border-tv-border-strong hover:text-tv-text-secondary bg-tv-bg-base'
                   )}
                 >
                   {t.label}
@@ -450,6 +456,13 @@ export function AttackPathSection() {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
+
+        {/* ── Canvas ───────────────────────────────────────── */}
+        <div className="bg-tv-bg-deep border border-tv-border rounded-md overflow-hidden">
 
           {/* Diagram area */}
           <div className="overflow-x-auto p-4">
