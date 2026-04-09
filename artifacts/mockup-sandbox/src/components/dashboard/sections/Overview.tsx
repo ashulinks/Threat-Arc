@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { REPORT, getKPIValue } from '../../../lib/data'
-import { getSeverityTokens } from '../../../lib/severity'
 import { useDispatch } from '../../../store/DashboardStore'
 import { SeverityBadge, SectionHeading } from '../Primitives'
 import { cn } from '../../../lib/utils'
@@ -29,42 +28,124 @@ function trendArrow(t: string) {
   return t.startsWith('↓') ? '↓' : t.startsWith('→') ? '→' : '↑'
 }
 
-// Arc gauge (semicircle) — used only for Domain Risk Register cards
-function ArcGauge({
-  pct, color, label, size = 'sm',
-}: {
-  pct: number; color: string; label: string; size?: 'sm'
-}) {
-  const r  = 28
-  const cx = 36
-  const cy = 34
-  const w  = cx * 2
-  const h  = cy + 6
+// Arc gauge — used ONLY in Domain Risk Register cards
+function ArcGauge({ pct, color, label }: { pct: number; color: string; label: string }) {
+  const r = 28, cx = 36, cy = 34
+  const w = cx * 2, h = cy + 6
   const arcLen = Math.PI * r
   const filled = Math.max(2, pct * arcLen)
-  const lx = cx - r
-  const rx = cx + r
-
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
-      <path d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`} fill="none" stroke="var(--tv-bg-raised)" strokeWidth={7} strokeLinecap="round" />
-      <path d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${filled} ${arcLen}`} />
+      <path d={`M ${cx-r},${cy} A ${r},${r} 0 0,1 ${cx+r},${cy}`} fill="none" stroke="var(--tv-bg-raised)" strokeWidth={7} strokeLinecap="round" />
+      <path d={`M ${cx-r},${cy} A ${r},${r} 0 0,1 ${cx+r},${cy}`} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${filled} ${arcLen}`} />
       <text x={cx} y={cy - 4} textAnchor="middle" fontSize={13} fontWeight="700" fontFamily="ui-monospace,monospace" fill={color}>{label}</text>
     </svg>
   )
 }
 
+// ── Bubble Node Chart — for Remediation Timeline ─────────────────────────
+// Three proportional circles connected by a dashed arrow timeline.
+// Circle area encodes finding count, distinct from arc gauges (which encode score).
+interface BubblePhase {
+  label: Priority
+  count: number
+  window: string
+  desc: string
+  color: string
+}
+
+function BubbleNodeChart({ phases, onPhaseClick }: {
+  phases: BubblePhase[]
+  onPhaseClick: (label: Priority) => void
+}) {
+  const maxCount = Math.max(...phases.map(p => p.count))
+  const MIN_R = 34, MAX_R = 52
+  const getR = (n: number) => MIN_R + (n / maxCount) * (MAX_R - MIN_R)
+
+  const CY = 60
+  const CX = [115, 295, 475]
+  const VW = 590, VH = 158
+
+  return (
+    <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full select-none" aria-label="Remediation timeline bubble chart">
+      <defs>
+        <marker id="arrow-rtl" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M 0,1 L 6,3.5 L 0,6 z" fill="var(--tv-text-subtle)" />
+        </marker>
+      </defs>
+
+      {phases.map((phase, i) => {
+        const r  = getR(phase.count)
+        const x  = CX[i]
+
+        const nextR = i < phases.length - 1 ? getR(phases[i + 1].count) : 0
+        const lineX1 = x + r + 6
+        const lineX2 = CX[i + 1] - nextR - 6
+
+        const labelBase = CY + r + 4
+
+        return (
+          <g
+            key={phase.label}
+            style={{ cursor: 'pointer' }}
+            onClick={() => onPhaseClick(phase.label)}
+          >
+            {/* Dashed arrow to next bubble */}
+            {i < phases.length - 1 && (
+              <line
+                x1={lineX1} y1={CY}
+                x2={lineX2} y2={CY}
+                stroke="var(--tv-text-subtle)"
+                strokeWidth="1.5"
+                strokeDasharray="5,4"
+                markerEnd="url(#arrow-rtl)"
+              />
+            )}
+
+            {/* Outer glow ring */}
+            <circle cx={x} cy={CY} r={r + 4} fill="none" stroke={phase.color} strokeWidth="1" opacity="0.18" />
+
+            {/* Main bubble */}
+            <circle cx={x} cy={CY} r={r} fill={phase.color} opacity="0.10" />
+            <circle cx={x} cy={CY} r={r} fill="none" stroke={phase.color} strokeWidth="1.8" />
+
+            {/* Count inside */}
+            <text x={x} y={CY - 5} textAnchor="middle" fontSize="22" fontWeight="700" fontFamily="ui-monospace,monospace" fill={phase.color}>
+              {phase.count}
+            </text>
+            <text x={x} y={CY + 11} textAnchor="middle" fontSize="8" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">
+              findings
+            </text>
+
+            {/* Labels below bubble */}
+            <text x={x} y={labelBase + 14} textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="ui-monospace,monospace" fill={phase.color}>
+              {phase.label}
+            </text>
+            <text x={x} y={labelBase + 27} textAnchor="middle" fontSize="10" fontFamily="system-ui,sans-serif" fill="var(--tv-text-secondary)">
+              {phase.desc}
+            </text>
+            <text x={x} y={labelBase + 40} textAnchor="middle" fontSize="8.5" fontFamily="ui-monospace,monospace" fill="var(--tv-text-muted)">
+              {phase.window}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+// ── OverviewSection ──────────────────────────────────────────────────────
 export function OverviewSection() {
   const dispatch = useDispatch()
   const { overview, riskStory, domainScorecards } = REPORT
 
   const counts = {
-    critical: Number(getKPIValue('critical') ?? 8),
-    high:     Number(getKPIValue('high')     ?? 13),
-    medium:   Number(getKPIValue('medium')   ?? 11),
-    p0:       Number(getKPIValue('p0Items')  ?? 8),
-    p1:       Number(getKPIValue('p1Items')  ?? 14),
-    p2:       Number(getKPIValue('p2Items')  ?? 9),
+    critical: Number(getKPIValue('critical')     ?? 8),
+    high:     Number(getKPIValue('high')         ?? 13),
+    medium:   Number(getKPIValue('medium')       ?? 11),
+    p0:       Number(getKPIValue('p0Items')      ?? 8),
+    p1:       Number(getKPIValue('p1Items')      ?? 14),
+    p2:       Number(getKPIValue('p2Items')      ?? 9),
     total:    Number(getKPIValue('totalFindings') ?? 35),
   }
   const low = counts.total - counts.critical - counts.high - counts.medium
@@ -73,18 +154,32 @@ export function OverviewSection() {
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Print export — shows only overview section via @media print + body class
+  // ── Export Executive Brief (print-based, layout-aware) ────────────────
   const exportOverview = useCallback(() => {
+    const mainGrid = document.getElementById('overview-main-grid')
+    const sidebar  = document.getElementById('overview-sidebar')
+
+    // Collapse 2-col grid to single-column for print
+    if (mainGrid) mainGrid.style.cssText = 'display:block !important;'
+    if (sidebar)  sidebar.style.cssText  = 'display:grid !important;grid-template-columns:1fr 1fr !important;gap:12px !important;margin-top:16px !important;'
+
     document.body.classList.add('print-overview')
+
+    const cleanup = () => {
+      document.body.classList.remove('print-overview')
+      if (mainGrid) mainGrid.style.cssText = ''
+      if (sidebar)  sidebar.style.cssText  = ''
+    }
+    window.addEventListener('afterprint', cleanup, { once: true })
+    // Safety timeout fallback
+    setTimeout(cleanup, 5000)
+
     window.print()
-    // Remove class after print dialog closes (setTimeout allows dialog to close)
-    setTimeout(() => document.body.classList.remove('print-overview'), 500)
   }, [])
 
   // Donut chart
   const DONUT_R = 48
-  const DCX = 64
-  const DCY = 64
+  const DCX = 64, DCY = 64
   const CIRC = 2 * Math.PI * DONUT_R
   const donutSegs = (() => {
     const raw = [
@@ -109,18 +204,16 @@ export function OverviewSection() {
     severity: string; issuesSummary: string; trend: string;
   }>
 
-  // Remediation phases — horizontal bar lane chart
-  const remediationPhases = [
-    { label: 'P0' as Priority, count: counts.p0, window: '0–30 days',   color: '#dc2626', bg: 'bg-[#dc2626]', textColor: 'text-[#ef4444]', desc: 'Immediate'  },
-    { label: 'P1' as Priority, count: counts.p1, window: '30–90 days',  color: '#ea580c', bg: 'bg-[#ea580c]', textColor: 'text-[#f97316]', desc: 'Short-term' },
-    { label: 'P2' as Priority, count: counts.p2, window: '90–180 days', color: '#d97706', bg: 'bg-[#d97706]', textColor: 'text-[#fbbf24]', desc: 'Strategic'  },
+  const remediationPhases: BubblePhase[] = [
+    { label: 'P0', count: counts.p0, window: '0–30 days',   color: '#dc2626', desc: 'Immediate'  },
+    { label: 'P1', count: counts.p1, window: '30–90 days',  color: '#ea580c', desc: 'Short-term' },
+    { label: 'P2', count: counts.p2, window: '90–180 days', color: '#d97706', desc: 'Strategic'  },
   ]
-  const maxPhasePct = Math.max(...remediationPhases.map(p => p.count / counts.total))
 
   return (
     <section id="section-overview" className="mb-10">
 
-      {/* ── 1. Section Heading + Export button ─────────────────── */}
+      {/* ── 1. Heading + Export button ──────────────────────────── */}
       <div className="flex items-start justify-between mb-4">
         <SectionHeading
           number={1}
@@ -128,18 +221,20 @@ export function OverviewSection() {
           subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
           severity="CRITICAL"
         />
+
+        {/* Prominent export button */}
         <button
           onClick={exportOverview}
-          className="no-print flex-shrink-0 ml-4 mt-0.5 flex items-center gap-1.5 px-3 py-1.5 border border-tv-border bg-tv-bg-panel hover:bg-tv-bg-hover transition-colors rounded-[2px] font-mono text-[10px] text-tv-text-secondary"
+          className="no-print flex-shrink-0 ml-4 mt-0.5 flex items-center gap-2 px-4 py-2 bg-[#1d4ed8] hover:bg-[#1e40af] text-white transition-colors rounded-[2px] font-mono text-[10px] font-bold uppercase tracking-wider shadow-sm"
         >
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" className="opacity-60">
-            <path d="M6 1v7M3 5.5l3 3 3-3M1 9v1.5a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M6 1v7M3 5.5l3 3 3-3M1 9v1.5a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          Export Overview
+          Export Executive Brief
         </button>
       </div>
 
-      {/* ── 2. Critical Risk Exposure banner — no count badges ──── */}
+      {/* ── 2. Critical Risk Exposure banner (narrative only) ────── */}
       <div className="mb-6 flex items-center border border-tv-border border-l-[3px] border-l-[#dc2626] bg-tv-bg-raised overflow-hidden">
         <div className="flex items-center gap-2.5 px-4 py-3 border-r border-tv-border flex-shrink-0">
           <div className="w-1.5 h-5 bg-[#dc2626]" />
@@ -153,7 +248,7 @@ export function OverviewSection() {
       </div>
 
       {/* ── 3. Four KPI Cards ──────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 kpi-grid">
         <div className="bg-tv-bg-panel border border-tv-border border-t-[2px] border-t-[#dc2626] px-5 py-4">
           <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-1">Critical Findings</p>
           <div className="flex items-baseline gap-1.5">
@@ -193,14 +288,14 @@ export function OverviewSection() {
         </div>
       </div>
 
-      {/* ── 4. Main Body: 2-column ─────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_252px] gap-6">
+      {/* ── 4. Main body: 2-column (collapses to block in print) ── */}
+      <div id="overview-main-grid" className="grid grid-cols-1 lg:grid-cols-[1fr_252px] gap-6">
 
-        {/* Left Column */}
+        {/* Left column */}
         <div className="space-y-5">
 
           {/* Top Risk Scenario */}
-          <div className="border border-tv-border border-l-[3px] border-l-[#ea580c] bg-tv-bg-panel">
+          <div className="border border-tv-border border-l-[3px] border-l-[#ea580c] bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
             <div className="px-5 pt-4 pb-3 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-2">Top Risk Scenario</p>
               <h3 className="text-[14px] font-bold text-[#f97316] leading-snug">{riskStory.topRisk}</h3>
@@ -225,65 +320,32 @@ export function OverviewSection() {
             </div>
           </div>
 
-          {/* ── Remediation Timeline — HORIZONTAL BAR LANES (different from arc gauges) ── */}
-          <div className="border border-tv-border bg-tv-bg-panel">
+          {/* ── Remediation Timeline — Bubble Node Chart ─────────────── */}
+          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
             <div className="px-5 pt-4 pb-3 border-b border-tv-border flex items-baseline justify-between">
               <div>
                 <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Remediation Timeline</p>
                 <p className="text-[11px] text-tv-text-muted mt-0.5">
-                  {counts.p0 + counts.p1 + counts.p2} findings across three action windows
+                  {counts.p0 + counts.p1 + counts.p2} findings across three action windows — click to filter
                 </p>
               </div>
               <button onClick={() => scrollTo('recommendations')} className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors">
                 View recommendations →
               </button>
             </div>
-
-            <div className="px-5 py-4 space-y-4">
-              {remediationPhases.map((phase) => {
-                const pct = phase.count / counts.total
-                // Scale bar relative to largest phase so bars fill the space meaningfully
-                const scaledPct = pct / maxPhasePct
-                return (
-                  <div
-                    key={phase.label}
-                    className="cursor-pointer group"
-                    onClick={() => { dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [phase.label] } }); scrollTo('findings') }}
-                  >
-                    {/* Row header */}
-                    <div className="flex items-center justify-between mb-1.5">
-                      <div className="flex items-center gap-3">
-                        <span className={cn('font-mono text-[11px] font-bold w-6', phase.textColor)}>{phase.label}</span>
-                        <span className="text-[11px] text-tv-text-secondary">{phase.desc}</span>
-                        <span className="font-mono text-[9px] text-tv-text-subtle">{phase.window}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={cn('font-mono text-[15px] font-bold', phase.textColor)}>{phase.count}</span>
-                        <span className="font-mono text-[9px] text-tv-text-muted">findings</span>
-                        <span className={cn('font-mono text-[9px] text-tv-text-muted opacity-0 group-hover:opacity-100 transition-opacity')}>→ filter</span>
-                      </div>
-                    </div>
-                    {/* Horizontal bar track */}
-                    <div className="h-[10px] w-full bg-tv-bg-raised rounded-[2px] overflow-hidden">
-                      <div
-                        className={cn('h-full rounded-[2px] transition-all', phase.bg)}
-                        style={{ width: `${scaledPct * 100}%` }}
-                      />
-                    </div>
-                    {/* Tick marks underneath — divides into 5 equal segments */}
-                    <div className="flex justify-between mt-1 px-0.5">
-                      {[0, 25, 50, 75, 100].map(tick => (
-                        <span key={tick} className="font-mono text-[7px] text-tv-text-subtle leading-none">{tick}%</span>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="px-4 py-5">
+              <BubbleNodeChart
+                phases={remediationPhases}
+                onPhaseClick={(label) => {
+                  dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [label] } })
+                  scrollTo('findings')
+                }}
+              />
             </div>
           </div>
 
-          {/* ── Domain Risk Register — 4×2 arc gauge cards ── */}
-          <div>
+          {/* ── Domain Risk Register — arc gauge cards ─────────────── */}
+          <div style={{ breakInside: 'avoid' }}>
             <div className="flex items-baseline justify-between mb-2.5">
               <div>
                 <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Domain Risk Register</p>
@@ -305,7 +367,7 @@ export function OverviewSection() {
                     onClick={() => { dispatch({ type: 'DRILL_FINDINGS', filters: {} }); scrollTo('findings') }}
                     className={cn(
                       'border border-tv-border border-l-[2px] bg-tv-bg-panel',
-                      'cursor-pointer hover:bg-tv-bg-hover transition-colors group',
+                      'cursor-pointer hover:bg-tv-bg-hover transition-colors',
                       'flex flex-col items-center pt-3 px-2 pb-2.5',
                       bL
                     )}
@@ -332,11 +394,11 @@ export function OverviewSection() {
           </div>
         </div>
 
-        {/* Right Sidebar */}
-        <div className="space-y-4">
+        {/* Right sidebar */}
+        <div id="overview-sidebar" className="space-y-4">
 
           {/* Severity donut */}
-          <div className="border border-tv-border bg-tv-bg-panel px-5 py-4">
+          <div className="border border-tv-border bg-tv-bg-panel px-5 py-4" style={{ breakInside: 'avoid' }}>
             <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-4">Risk Exposure Overview</p>
             <div className="flex items-center gap-4">
               <div className="flex-shrink-0">
@@ -371,15 +433,15 @@ export function OverviewSection() {
           </div>
 
           {/* Business Exposure */}
-          <div className="border border-tv-border bg-tv-bg-panel">
+          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
             <div className="px-4 pt-3 pb-1 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Business Exposure</p>
             </div>
             <div className="divide-y divide-tv-border">
               {[
-                { label: 'Revenue at Risk', value: overview.revenueImpact, hot: false },
-                { label: 'Downtime Cost',   value: overview.downtimeCost,  hot: true  },
-                { label: 'PII Records',     value: '2M+ customer records', hot: false },
+                { label: 'Revenue at Risk', value: overview.revenueImpact,                                              hot: false },
+                { label: 'Downtime Cost',   value: overview.downtimeCost,                                               hot: true  },
+                { label: 'PII Records',     value: '2M+ customer records',                                              hot: false },
                 { label: 'Compliance',      value: overview.complianceRequirements?.join(' · ') ?? 'SOC 2 · NIST · HIPAA', hot: false },
               ].map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-2 px-4 py-2.5">
@@ -393,7 +455,7 @@ export function OverviewSection() {
           </div>
 
           {/* Platform Context */}
-          <div className="border border-tv-border bg-tv-bg-panel">
+          <div className="border border-tv-border bg-tv-bg-panel" style={{ breakInside: 'avoid' }}>
             <div className="px-4 pt-3 pb-1 border-b border-tv-border">
               <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Platform Context</p>
             </div>
@@ -414,7 +476,7 @@ export function OverviewSection() {
           </div>
 
           {/* P0 Immediate Action */}
-          <div className="border border-tv-border border-l-[2px] border-l-[#dc2626] bg-tv-bg-panel px-4 py-4">
+          <div className="border border-tv-border border-l-[2px] border-l-[#dc2626] bg-tv-bg-panel px-4 py-4" style={{ breakInside: 'avoid' }}>
             <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-2">Immediate Action Required</p>
             <div className="flex items-baseline gap-2 mb-2">
               <span className="font-mono text-[28px] font-bold text-[#ef4444] leading-none">{counts.p0}</span>

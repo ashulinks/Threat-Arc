@@ -245,24 +245,40 @@
 
 /* ── Overview print export ─────────────────────────────────────────── */
 @media print {
+  /* Force all backgrounds and colors to render */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Hide chrome: topbar, sidebar nav, no-print elements */
   body.print-overview header,
   body.print-overview nav,
-  body.print-overview aside,
   body.print-overview .no-print {
     display: none !important;
   }
+
+  /* Remove left-nav and topbar offsets from main */
   body.print-overview main {
     margin-left: 0 !important;
     padding-top: 0 !important;
   }
+
+  /* Hide all sections except overview */
   body.print-overview section:not(#section-overview) {
     display: none !important;
   }
-  body.print-overview #section-overview {
-    padding: 24px;
-  }
+
+  /* Page geometry */
   @page {
-    margin: 1cm;
+    margin: 1.5cm 1.5cm;
     size: A4 landscape;
+  }
+
+  /* Prevent orphaned content inside key blocks */
+  body.print-overview .kpi-grid,
+  body.print-overview [style*="break-inside"] {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }
