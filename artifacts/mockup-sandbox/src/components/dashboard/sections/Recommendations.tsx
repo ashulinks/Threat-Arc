@@ -71,7 +71,7 @@ export function RecommendationsSection() {
     <section id="section-recommendations" className="mb-10">
       <SectionHeading
         number={9}
-        title="Recommendations"
+        title="Prioritized Remediation Roadmap"
         subtitle={`${recommendations.length} remediation actions — prioritized by risk reduction impact`}
       />
 

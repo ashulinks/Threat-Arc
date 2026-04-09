@@ -58,9 +58,9 @@ export function ComponentSection() {
 
                 {/* Mitigation */}
                 {comp.mitigation && (
-                  <div className="bg-tv-sev-low-bg border border-[#14532d] rounded-[3px] px-3 py-2">
-                    <p className="font-mono text-[8px] text-[#16a34a] uppercase tracking-widest mb-1">Mitigation</p>
-                    <p className="text-[10px] text-[#86efac] leading-relaxed">{comp.mitigation}</p>
+                  <div className="bg-[#f0fdf4] border border-[#bbf7d0] rounded-[3px] px-3 py-2">
+                    <p className="font-mono text-[8px] text-[#15803d] uppercase tracking-widest mb-1">Mitigation</p>
+                    <p className="text-[10px] text-[#166534] leading-relaxed">{comp.mitigation}</p>
                   </div>
                 )}
               </div>

@@ -35,17 +35,17 @@ export function ComplianceSection() {
     <section id="section-compliance" className="mb-10">
       <SectionHeading
         number={10}
-        title="Compliance Mapping"
+        title="Compliance Gap Mapping"
         subtitle="Indicative compliance posture — 6 frameworks · findings-traced gaps"
       />
 
       {/* Audit summary strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         {[
-          { value: complianceGaps.length, label: 'Total Gaps', color: 'var(--tv-text-primary)', border: 'var(--tv-border)', bg: 'var(--tv-bg-base)' },
-          { value: criticalGaps,          label: 'Critical Gaps',   color: '#ef4444', border: '#7f1d1d', bg: '#1f0a0d' },
-          { value: highGaps,              label: 'High Gaps',       color: '#f97316', border: '#7c2d12', bg: '#1c1002' },
-          { value: atRiskFrameworks,      label: 'At-Risk Frameworks', color: '#f59e0b', border: '#78350f', bg: '#1a1408' },
+          { value: complianceGaps.length, label: 'Total Gaps',        color: 'var(--tv-text-primary)', border: 'var(--tv-border)',  bg: 'var(--tv-bg-base)' },
+          { value: criticalGaps,          label: 'Critical Gaps',    color: '#dc2626', border: '#fca5a5', bg: '#fef2f2' },
+          { value: highGaps,              label: 'High Gaps',        color: '#c2410c', border: '#fdba74', bg: '#fff7ed' },
+          { value: atRiskFrameworks,      label: 'AI Risk Frameworks', color: '#b45309', border: '#fcd34d', bg: '#fffbeb' },
         ].map(stat => (
           <div key={stat.label} className="border rounded-md px-4 py-3" style={{ background: stat.bg, borderColor: stat.border }}>
             <p className="font-mono font-bold text-[22px] leading-none mb-1" style={{ color: stat.color }}>{stat.value}</p>
