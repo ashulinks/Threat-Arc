@@ -168,10 +168,6 @@ function ThemeToggle() {
 
 // ── TopBar ────────────────────────────────────────────────────────────────────
 export function TopBar() {
-  const { actionPlan } = useDashboard()
-  const dispatch = useDispatch()
-  const planCount = Object.keys(actionPlan).length
-
   return (
     <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-4 bg-tv-bg-panel border-b border-tv-border">
       {/* Left: Brand */}
@@ -194,17 +190,6 @@ export function TopBar() {
         >
           <span>Search</span>
           <span className="text-[9px] bg-tv-bg-panel border border-tv-border rounded-[2px] px-1 py-0.5">⌘K</span>
-        </button>
-        <button
-          onClick={() => dispatch({ type: 'TOGGLE_ACTION_PLAN_PANEL' })}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-tv-bg-raised border border-tv-border rounded-[2px] text-[10px] font-mono text-tv-text-secondary hover:border-[#2563eb] transition-all"
-        >
-          <span>Plan</span>
-          {planCount > 0 && (
-            <span className="flex items-center justify-center w-4 h-4 rounded-full bg-[#2563eb] text-white text-[9px] font-bold">
-              {planCount}
-            </span>
-          )}
         </button>
         <ThemeToggle />
       </div>
