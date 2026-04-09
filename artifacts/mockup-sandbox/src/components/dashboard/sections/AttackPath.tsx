@@ -45,18 +45,27 @@ const PHASE_LABELS: Record<string, string[]> = {
 }
 
 // ── Node type visual config ───────────────────────────────────────
-type NodeCfg = { borderColor: string; bg: string; typeLabel: string; icon: string }
+type NodeCfg = { borderColor: string; bg: string; typeLabel: string; iconPath: string }
 
 const NODE_CFG: Record<NodeType, NodeCfg> = {
-  entry:       { borderColor: '#1d4ed8', bg: 'var(--tv-accent-bg)',    typeLabel: 'Entry',       icon: '→'  },
-  vector:      { borderColor: '#ea580c', bg: 'var(--tv-sev-high-bg)',  typeLabel: 'Vector',      icon: '⚡' },
-  delivery:    { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Delivery',    icon: '▷'  },
-  compromised: { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Compromised', icon: '✦'  },
-  technique:   { borderColor: '#7c3aed', bg: 'var(--tv-accent-bg)',    typeLabel: 'Technique',   icon: '⊛'  },
-  persistence: { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Persistence', icon: '⊙'  },
-  target:      { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Target',      icon: '◉'  },
-  impact:      { borderColor: '#ef4444', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Impact',      icon: '!!'  },
-  cover:       { borderColor: '#374151', bg: 'var(--tv-bg-raised)',    typeLabel: 'Cover',       icon: '◌'  },
+  entry:       { borderColor: '#1d4ed8', bg: 'var(--tv-accent-bg)',    typeLabel: 'Entry',       iconPath: 'M5 12h14M12 5l7 7-7 7' },
+  vector:      { borderColor: '#ea580c', bg: 'var(--tv-sev-high-bg)',  typeLabel: 'Vector',      iconPath: 'M13 10V3L4 14h7v7l9-11h-7z' },
+  delivery:    { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Delivery',    iconPath: 'M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z' },
+  compromised: { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Compromised', iconPath: 'M18 6L6 18M6 6l12 12' },
+  technique:   { borderColor: '#7c3aed', bg: 'var(--tv-accent-bg)',    typeLabel: 'Technique',   iconPath: 'M12 2a10 10 0 100 20A10 10 0 0012 2zm0 4a6 6 0 100 12A6 6 0 0012 6zm0 4a2 2 0 100 4 2 2 0 000-4z' },
+  persistence: { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Persistence', iconPath: 'M12 2a10 10 0 100 20A10 10 0 0012 2zm0 6v4l3 2' },
+  target:      { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Target',      iconPath: 'M12 8a4 4 0 100 8 4 4 0 000-8zm0-6a10 10 0 100 20A10 10 0 0012 2z' },
+  impact:      { borderColor: '#ef4444', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Impact',      iconPath: 'M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01' },
+  cover:       { borderColor: '#374151', bg: 'var(--tv-bg-raised)',    typeLabel: 'Cover',       iconPath: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
+}
+
+function NodeIcon({ path, color }: { path: string; color: string }) {
+  return (
+    <svg width="9" height="9" viewBox="0 0 24 24" fill="none"
+      stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  )
 }
 
 // ── Position calculations ─────────────────────────────────────────
@@ -166,13 +175,14 @@ function NodeCard({
     >
       {/* Type badge — top right */}
       <div
-        className="absolute top-0 right-0 px-1.5 py-0.5 text-[7px] font-mono font-bold uppercase tracking-wide rounded-bl-[2px]"
+        className="absolute top-0 right-0 flex items-center gap-1 px-1.5 py-0.5 font-mono text-[7px] font-bold uppercase tracking-wide rounded-bl-[2px]"
         style={{
           color: cfg.borderColor,
           backgroundColor: `${cfg.borderColor}20`,
         }}
       >
-        {cfg.icon} {cfg.typeLabel}
+        <NodeIcon path={cfg.iconPath} color={cfg.borderColor} />
+        {cfg.typeLabel}
       </div>
 
       {/* Content */}
@@ -229,42 +239,38 @@ function EvidencePanel({
           </div>
         </div>
 
-        {/* Node legend */}
+        {/* Combined legend */}
         <div className="bg-tv-bg-panel border border-tv-border rounded-md p-4">
-          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-3">Node Type Legend</p>
-          <div className="space-y-2">
+          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-3">Legend</p>
+
+          {/* Node types */}
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 mb-4">
             {(Object.entries(NODE_CFG) as [NodeType, NodeCfg][]).map(([type, cfg]) => (
-              <div key={type} className="flex items-center gap-2">
+              <div key={type} className="flex items-center gap-1.5">
                 <div
-                  className="w-3 h-3 rounded-[2px] shrink-0"
+                  className="w-4 h-4 rounded-[2px] shrink-0 flex items-center justify-center"
                   style={{
-                    backgroundColor: `${cfg.borderColor}25`,
+                    backgroundColor: `${cfg.borderColor}18`,
                     border: `1.5px solid ${cfg.borderColor}`,
                   }}
-                />
+                >
+                  <NodeIcon path={cfg.iconPath} color={cfg.borderColor} />
+                </div>
                 <span className="text-[9px] text-tv-text-secondary">{cfg.typeLabel}</span>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[9px] text-tv-text-muted italic">
-            Click any node to inspect evidence, MITRE mapping, and business impact.
-          </p>
-        </div>
 
-        {/* Path key */}
-        <div className="bg-tv-bg-panel border border-tv-border rounded-md p-4">
-          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-3">Path Key</p>
-          <div className="space-y-2">
+          <div className="border-t border-tv-border pt-3 space-y-1.5">
             {[
-              { color: '#dc2626', label: 'Primary critical path', dashed: false },
-              { color: '#ea580c', label: 'High-risk step',        dashed: false },
-              { color: '#dc2626', label: 'Critical + persistence', dashed: true },
-              { color: 'var(--tv-border-strong)', label: 'Lateral / secondary',   dashed: true },
+              { color: '#dc2626', label: 'Critical path',          dashed: false },
+              { color: '#ea580c', label: 'High-risk step',         dashed: false },
+              { color: '#dc2626', label: 'Critical + persistence', dashed: true  },
+              { color: 'var(--tv-border-strong)', label: 'Lateral / secondary', dashed: true },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-2">
-                <svg width="28" height="8" className="shrink-0">
-                  <line
-                    x1="0" y1="4" x2="28" y2="4"
+                <svg width="24" height="8" className="shrink-0">
+                  <line x1="0" y1="4" x2="24" y2="4"
                     stroke={item.color}
                     strokeWidth={item.dashed ? 1.5 : 2.5}
                     strokeDasharray={item.dashed ? '4 2' : undefined}
@@ -274,6 +280,10 @@ function EvidencePanel({
               </div>
             ))}
           </div>
+
+          <p className="mt-3 text-[9px] text-tv-text-muted italic">
+            Click any node to inspect evidence, MITRE mapping, and business impact.
+          </p>
         </div>
       </div>
     )
@@ -301,7 +311,7 @@ function EvidencePanel({
                 border: `1px solid ${cfg.borderColor}40`,
               }}
             >
-              {cfg.icon} {cfg.typeLabel}
+              <NodeIcon path={cfg.iconPath} color={cfg.borderColor} /> {cfg.typeLabel}
             </span>
             <SeverityBadge severity={safeSev} size="sm" />
           </div>
@@ -548,40 +558,21 @@ export function AttackPathSection() {
             </div>
           </div>
 
-          {/* Bottom info strip */}
-          <div className="border-t border-tv-border px-4 py-2.5 flex items-center gap-4 flex-wrap justify-between">
-            <div className="flex items-center gap-4 flex-wrap">
-              {[
-                { color: '#dc2626', label: 'Critical path', dashed: false },
-                { color: '#ea580c', label: 'High-risk step', dashed: false },
-                { color: '#dc2626', label: 'Critical + persistence', dashed: true },
-                { color: 'var(--tv-border-strong)', label: 'Lateral / secondary', dashed: true },
-              ].map(item => (
-                <div key={item.label} className="flex items-center gap-1.5">
-                  <svg width="24" height="8" className="shrink-0">
-                    <line
-                      x1="0" y1="4" x2="24" y2="4"
-                      stroke={item.color}
-                      strokeWidth={item.dashed ? 1.5 : 2.5}
-                      strokeDasharray={item.dashed ? '4 2' : undefined}
-                    />
-                  </svg>
-                  <span className="text-[9px] text-tv-text-muted">{item.label}</span>
-                </div>
-              ))}
+          {/* Timeline hint strip — scenario-specific timing note only */}
+          {(tab.id === 'ap1' || tab.id === 'ap2') && (
+            <div className="border-t border-tv-border px-4 py-2 flex justify-end">
+              {tab.id === 'ap1' && (
+                <p className="font-mono text-[8px] text-tv-text-muted">
+                  T+0s: Email received · T+30s: Injection executes · T+120s: Fraud complete
+                </p>
+              )}
+              {tab.id === 'ap2' && (
+                <p className="font-mono text-[8px] text-tv-text-muted">
+                  Single compromised agent → 150+ agent blast radius via gRPC mTLS
+                </p>
+              )}
             </div>
-            {/* Scenario 1 timeline hint */}
-            {tab.id === 'ap1' && (
-              <p className="font-mono text-[8px] text-tv-text-muted">
-                T+0s: Email received &nbsp;→&nbsp; T+30s: Injection executes &nbsp;→&nbsp; T+120s: Fraud complete
-              </p>
-            )}
-            {tab.id === 'ap2' && (
-              <p className="font-mono text-[8px] text-tv-text-muted">
-                Single compromised agent → 150+ agent blast radius via gRPC mTLS
-              </p>
-            )}
-          </div>
+          )}
         </div>
 
         {/* ── Evidence panel ──────────────────────────────── */}
