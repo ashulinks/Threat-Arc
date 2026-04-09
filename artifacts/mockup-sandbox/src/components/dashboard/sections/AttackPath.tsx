@@ -2,182 +2,447 @@ import { useState } from 'react'
 import { REPORT } from '../../../lib/data'
 import { getSeverityTokens } from '../../../lib/severity'
 import { useDispatch } from '../../../store/DashboardStore'
-import { SectionHeading, SeverityBadge, TechniqueBadge, EvidenceBlock, FindingIdBadge } from '../Primitives'
+import { SectionHeading, SeverityBadge, PriorityBadge } from '../Primitives'
 import { cn } from '../../../lib/utils'
-import type { AttackPathNode, AttackPathEdge } from '../../../types'
+import type { AttackPathNode, AttackPathEdge, NodeType, Severity } from '../../../types'
 
-const NODE_WIDTH = 160
-const NODE_HEIGHT = 64
-const H_GAP = 40
-const V_GAP = 16
+// ── Layout constants ──────────────────────────────────────────────
+const NW      = 152   // node width
+const NH      = 76    // node height
+const COL_GAP = 210   // left-edge to left-edge spacing
+const ROW_GAP = 112   // top-edge to top-edge spacing
+const PHASE_H = 26    // phase label strip height
+const TOP_PAD = PHASE_H + 10   // y offset for first row of nodes
 
-function positionNodes(nodes: AttackPathNode[]): Record<string, { x: number; y: number }> {
-  const positions: Record<string, { x: number; y: number }> = {}
-  const typeOrder: Record<string, number> = {
-    entry: 0, vector: 1, delivery: 2, compromised: 3, technique: 3,
-    persistence: 4, target: 5, impact: 6, cover: 4,
-  }
-
-  const groups: Record<number, AttackPathNode[]> = {}
-  nodes.forEach(n => {
-    const col = typeOrder[n.type] ?? 3
-    if (!groups[col]) groups[col] = []
-    groups[col].push(n)
-  })
-
-  const colKeys = Object.keys(groups).map(Number).sort()
-  colKeys.forEach((col, ci) => {
-    const nodesInCol = groups[col]
-    nodesInCol.forEach((n, ri) => {
-      positions[n.id] = {
-        x: ci * (NODE_WIDTH + H_GAP) + 10,
-        y: ri * (NODE_HEIGHT + V_GAP) + 10,
-      }
-    })
-  })
-
-  return positions
+// ── Hardcoded grid layout per tab ────────────────────────────────
+const LAYOUTS: Record<string, Record<string, { col: number; row: number }>> = {
+  ap1: {
+    'node-internet':        { col: 0, row: 0 },
+    'node-malicious-email': { col: 1, row: 0 },
+    'node-sendgrid':        { col: 2, row: 0 },
+    'node-cs-agent':        { col: 3, row: 0 },
+    'node-prompt-injection':{ col: 4, row: 0 },
+    'node-redis':           { col: 3, row: 1 },
+    'node-financial-agent': { col: 5, row: 0 },
+    'node-banking-api':     { col: 6, row: 0 },
+    'node-s3-audit':        { col: 6, row: 1 },
+  },
+  ap2: {
+    'node2-phishing':            { col: 0, row: 1 },
+    'node2-api-key':             { col: 1, row: 1 },
+    'node2-compromised-agent':   { col: 2, row: 1 },
+    'node2-grpc':                { col: 3, row: 1 },
+    'node2-finance-agents':      { col: 4, row: 0 },
+    'node2-data-agents':         { col: 4, row: 1 },
+    'node2-it-ops':              { col: 4, row: 2 },
+  },
 }
 
-function NodeCard({ node, onClick, selected }: { node: AttackPathNode; onClick: () => void; selected: boolean }) {
-  const t = getSeverityTokens(node.severity)
-  const isImpact = node.type === 'impact' || node.type === 'target'
-  const isEntry = node.type === 'entry' || node.type === 'cover'
+// Phase labels per tab — derived from actual attack kill-chain phases
+const PHASE_LABELS: Record<string, string[]> = {
+  ap1: ['Entry', 'Vector', 'Delivery', 'Foothold', 'Technique', 'Pivot', 'Impact'],
+  ap2: ['Entry', 'Credential', 'Foothold', 'Lateral', 'Blast Radius'],
+}
+
+// ── Node type visual config ───────────────────────────────────────
+type NodeCfg = { borderColor: string; bg: string; typeLabel: string; icon: string }
+
+const NODE_CFG: Record<NodeType, NodeCfg> = {
+  entry:       { borderColor: '#1d4ed8', bg: '#060e20', typeLabel: 'Entry',       icon: '→'  },
+  vector:      { borderColor: '#ea580c', bg: '#160c01', typeLabel: 'Vector',      icon: '⚡' },
+  delivery:    { borderColor: '#d97706', bg: '#150f00', typeLabel: 'Delivery',    icon: '▷'  },
+  compromised: { borderColor: '#dc2626', bg: '#1a0404', typeLabel: 'Compromised', icon: '✦'  },
+  technique:   { borderColor: '#7c3aed', bg: '#0f0720', typeLabel: 'Technique',   icon: '⊛'  },
+  persistence: { borderColor: '#d97706', bg: '#150f00', typeLabel: 'Persistence', icon: '⊙'  },
+  target:      { borderColor: '#dc2626', bg: '#1f0505', typeLabel: 'Target',      icon: '◉'  },
+  impact:      { borderColor: '#ef4444', bg: '#220000', typeLabel: 'Impact',      icon: '!!'  },
+  cover:       { borderColor: '#374151', bg: '#0d1218', typeLabel: 'Cover',       icon: '◌'  },
+}
+
+// ── Position calculations ─────────────────────────────────────────
+type Pos = { x: number; y: number; col: number; row: number }
+
+function buildPositions(tabId: string, nodes: AttackPathNode[]): Record<string, Pos> {
+  const layout = LAYOUTS[tabId] ?? {}
+  return nodes.reduce<Record<string, Pos>>((acc, n) => {
+    const slot = layout[n.id]
+    if (slot) {
+      acc[n.id] = {
+        x:   slot.col * COL_GAP,
+        y:   TOP_PAD + slot.row * ROW_GAP,
+        col: slot.col,
+        row: slot.row,
+      }
+    }
+    return acc
+  }, {})
+}
+
+function canvasSize(positions: Record<string, Pos>) {
+  let maxX = 0, maxY = 0
+  for (const p of Object.values(positions)) {
+    maxX = Math.max(maxX, p.x)
+    maxY = Math.max(maxY, p.y)
+  }
+  return { w: maxX + NW + 12, h: maxY + NH + 16 }
+}
+
+// ── Edge routing ─────────────────────────────────────────────────
+function edgePath(edge: AttackPathEdge, positions: Record<string, Pos>): string {
+  const fp = positions[edge.from]
+  const tp = positions[edge.to]
+  if (!fp || !tp) return ''
+
+  const sameCol  = fp.col === tp.col
+  const goesDown = tp.row > fp.row
+
+  if (sameCol && goesDown) {
+    // Vertical: exit bottom-center → enter top-center
+    const x1 = fp.x + NW / 2, y1 = fp.y + NH
+    const x2 = tp.x + NW / 2, y2 = tp.y
+    const my = (y1 + y2) / 2
+    return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`
+  }
+
+  // Horizontal: exit right-center → enter left-center
+  const x1 = fp.x + NW, y1 = fp.y + NH / 2
+  const x2 = tp.x,       y2 = tp.y + NH / 2
+  const mx = (x1 + x2) / 2
+  return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`
+}
+
+function edgeColor(style: string): string {
+  if (style === 'critical')        return '#dc2626'
+  if (style === 'high')            return '#ea580c'
+  if (style === 'critical-dashed') return '#dc2626'
+  return '#2d4268'
+}
+
+function edgeIsDashed(style: string): boolean {
+  return style === 'dashed' || style === 'critical-dashed'
+}
+
+function isPrimaryNode(nodeId: string, edges: AttackPathEdge[]): boolean {
+  const incoming = edges.filter(e => e.to === nodeId)
+  if (incoming.length === 0) return true
+  return incoming.some(e => e.style === 'critical' || e.style === 'high')
+}
+
+// ── Node card ────────────────────────────────────────────────────
+function NodeCard({
+  node, selected, primary, onClick,
+}: {
+  node: AttackPathNode
+  selected: boolean
+  primary: boolean
+  onClick: () => void
+}) {
+  const cfg = NODE_CFG[node.type] ?? NODE_CFG.entry
+  const safeSev = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
+    ? node.severity as Severity : 'LOW'
+  const sevT = getSeverityTokens(safeSev)
+
+  const labelColor = node.type === 'impact' || node.type === 'target' ? sevT.textBright
+    : node.type === 'entry' ? '#93c5fd'
+    : '#f0f4ff'
+
   return (
     <div
       onClick={onClick}
       className={cn(
-        'absolute cursor-pointer rounded-[3px] transition-all border',
-        isImpact ? `${t.bgCard} ${t.border}` :
-        isEntry ? 'bg-[#111b2e] border-[#243552]' :
-        `bg-[#0d1424] ${t.border}`,
-        selected ? 'outline outline-2 outline-[#2563eb]' : 'hover:outline hover:outline-1 hover:outline-[#3b82f6]',
-        node.type === 'impact' ? 'border-2' : 'border',
-        'border-l-[3px]'
+        'absolute cursor-pointer rounded-[3px] transition-all',
+        selected
+          ? 'ring-2 ring-[#f59e0b] ring-offset-2 ring-offset-[#050810] z-20'
+          : 'hover:ring-1 hover:ring-[#3b82f6] hover:ring-offset-1 hover:ring-offset-[#050810] z-10',
+        !primary && 'opacity-65'
       )}
       style={{
-        width: NODE_WIDTH,
-        height: NODE_HEIGHT,
-        borderLeftColor: node.type === 'entry' ? '#243552' : undefined,
+        width: NW,
+        height: NH,
+        border: `1px solid ${cfg.borderColor}50`,
+        borderLeft: `3px solid ${cfg.borderColor}`,
+        backgroundColor: cfg.bg,
       }}
     >
-      <div className="px-2.5 py-2 h-full flex flex-col justify-between overflow-hidden"
-        style={{ borderLeftColor: isEntry ? '#243552' : undefined }}>
-        <div>
-          <p className={cn('text-[10px] font-semibold leading-snug line-clamp-2', isImpact ? t.textBright : 'text-[#f0f4ff]')}>
+      {/* Type badge — top right */}
+      <div
+        className="absolute top-0 right-0 px-1.5 py-0.5 text-[7px] font-mono font-bold uppercase tracking-wide rounded-bl-[2px]"
+        style={{
+          color: cfg.borderColor,
+          backgroundColor: `${cfg.borderColor}20`,
+        }}
+      >
+        {cfg.icon} {cfg.typeLabel}
+      </div>
+
+      {/* Content */}
+      <div className="px-2.5 pt-2 pb-2 h-full flex flex-col justify-between overflow-hidden">
+        {/* Label */}
+        <div className="pr-16">
+          <p
+            className="text-[11px] font-bold leading-snug"
+            style={{ color: labelColor }}
+          >
             {node.label}
           </p>
-          {node.mitreTech && (
-            <TechniqueBadge id={node.mitreTech} className="mt-1" />
-          )}
         </div>
-        <div className="flex items-center justify-between">
-          <span className={cn('font-mono text-[8px] uppercase tracking-wider',
-            isImpact ? t.textBright : isEntry ? 'text-[#4f6a96]' : 'text-[#8fa3c8]')}>
-            {node.type}
-          </span>
-          <SeverityBadge severity={node.severity} size="sm" />
+
+        {/* Footer */}
+        <div className="flex items-center justify-between gap-1">
+          {node.mitreTech ? (
+            <span className="font-mono text-[8px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1 py-0.5">
+              {node.mitreTech}
+            </span>
+          ) : <span />}
+          <SeverityBadge severity={safeSev} size="sm" />
         </div>
       </div>
     </div>
   )
 }
 
-function EdgeLines({ edges, positions }: { edges: AttackPathEdge[]; positions: Record<string, { x: number; y: number }> }) {
+// ── Evidence panel ───────────────────────────────────────────────
+function EvidencePanel({
+  scenario,
+  selectedNode,
+  onClose,
+  onDrillFinding,
+}: {
+  scenario: { label: string; subtitle: string; severity: Severity; score: number; scoreMax: number }
+  selectedNode: AttackPathNode | null
+  onClose: () => void
+  onDrillFinding: (nodeId: string) => void
+}) {
+  if (!selectedNode) {
+    return (
+      <div className="space-y-3">
+        {/* Scenario summary */}
+        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
+          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-2">Scenario</p>
+          <p className="text-[13px] font-bold text-[#f0f4ff] mb-1.5 leading-snug">{scenario.label}</p>
+          <p className="text-[10px] text-[#8fa3c8] mb-3 leading-relaxed">{scenario.subtitle}</p>
+          <div className="flex items-center justify-between">
+            <SeverityBadge severity={scenario.severity} />
+            <span className="font-mono text-[11px] text-[#ef4444] font-bold">
+              Risk {scenario.score}/{scenario.scoreMax}
+            </span>
+          </div>
+        </div>
+
+        {/* Node legend */}
+        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
+          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-3">Node Type Legend</p>
+          <div className="space-y-2">
+            {(Object.entries(NODE_CFG) as [NodeType, NodeCfg][]).map(([type, cfg]) => (
+              <div key={type} className="flex items-center gap-2">
+                <div
+                  className="w-3 h-3 rounded-[2px] shrink-0"
+                  style={{
+                    backgroundColor: `${cfg.borderColor}25`,
+                    border: `1.5px solid ${cfg.borderColor}`,
+                  }}
+                />
+                <span className="text-[9px] text-[#8fa3c8]">{cfg.typeLabel}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[9px] text-[#4f6a96] italic">
+            Click any node to inspect evidence, MITRE mapping, and business impact.
+          </p>
+        </div>
+
+        {/* Path key */}
+        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
+          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-3">Path Key</p>
+          <div className="space-y-2">
+            {[
+              { color: '#dc2626', label: 'Primary critical path', dashed: false },
+              { color: '#ea580c', label: 'High-risk step',        dashed: false },
+              { color: '#dc2626', label: 'Critical + persistence', dashed: true },
+              { color: '#2d4268', label: 'Lateral / secondary',   dashed: true },
+            ].map(item => (
+              <div key={item.label} className="flex items-center gap-2">
+                <svg width="28" height="8" className="shrink-0">
+                  <line
+                    x1="0" y1="4" x2="28" y2="4"
+                    stroke={item.color}
+                    strokeWidth={item.dashed ? 1.5 : 2.5}
+                    strokeDasharray={item.dashed ? '4 2' : undefined}
+                  />
+                </svg>
+                <span className="text-[9px] text-[#8fa3c8]">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Node selected → show full evidence
+  const cfg    = NODE_CFG[selectedNode.type] ?? NODE_CFG.entry
+  const safeSev = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(selectedNode.severity as Severity)
+    ? selectedNode.severity as Severity : 'LOW'
+
   return (
-    <>
-      {edges.map((edge, i) => {
-        const from = positions[edge.from]
-        const to = positions[edge.to]
-        if (!from || !to) return null
+    <div
+      className="bg-[#0a1020] border rounded-md overflow-hidden"
+      style={{ borderColor: `${cfg.borderColor}55` }}
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between p-4 border-b border-[#1c2d47]">
+        <div className="flex-1 min-w-0 pr-2">
+          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span
+              className="font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[2px]"
+              style={{
+                color: cfg.borderColor,
+                backgroundColor: `${cfg.borderColor}20`,
+                border: `1px solid ${cfg.borderColor}40`,
+              }}
+            >
+              {cfg.icon} {cfg.typeLabel}
+            </span>
+            <SeverityBadge severity={safeSev} size="sm" />
+          </div>
+          <p className="text-[13px] font-bold text-[#f0f4ff] leading-snug mb-1">{selectedNode.label}</p>
+          {selectedNode.mitreTech && (
+            <span className="inline-flex font-mono text-[9px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+              {selectedNode.mitreTech}
+            </span>
+          )}
+        </div>
+        <button
+          onClick={onClose}
+          className="text-[#4f6a96] hover:text-[#f0f4ff] text-[12px] shrink-0 transition-colors mt-0.5"
+        >
+          ✕
+        </button>
+      </div>
 
-        const x1 = from.x + NODE_WIDTH
-        const y1 = from.y + NODE_HEIGHT / 2
-        const x2 = to.x
-        const y2 = to.y + NODE_HEIGHT / 2
-        const mx = (x1 + x2) / 2
+      {/* Evidence */}
+      <div className="p-4 space-y-4">
+        <div>
+          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-wider mb-1.5">
+            Supporting Evidence
+          </p>
+          <div className="bg-[#060c18] border border-[#1c2d47] rounded-[3px] p-3">
+            <p className="text-[10px] italic text-[#8fa3c8] leading-relaxed border-l-2 border-[#2563eb] pl-2.5">
+              "{selectedNode.evidence}"
+            </p>
+            {selectedNode.sourceDoc && (
+              <span className="inline-flex mt-2 font-mono text-[8px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+                {selectedNode.sourceDoc}
+              </span>
+            )}
+          </div>
+        </div>
 
-        const strokeColor = edge.style === 'critical' || edge.style === 'critical-dashed' ? '#dc2626'
-          : edge.style === 'high' ? '#ea580c'
-          : '#2d4268'
-        const isDashed = edge.style === 'dashed' || edge.style === 'critical-dashed'
+        {selectedNode.impact && (
+          <div>
+            <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-wider mb-1.5">
+              Business Impact
+            </p>
+            <p className="text-[10px] text-[#8fa3c8] leading-relaxed">{selectedNode.impact}</p>
+          </div>
+        )}
 
-        return (
-          <g key={i}>
-            <path
-              d={`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`}
-              stroke={strokeColor}
-              strokeWidth={1.5}
-              fill="none"
-              strokeDasharray={isDashed ? '4 3' : undefined}
-              markerEnd="url(#arrowhead)"
-            />
-          </g>
-        )
-      })}
-    </>
+        <button
+          onClick={() => onDrillFinding(selectedNode.id)}
+          className="block text-[10px] text-[#3b82f6] hover:text-[#93c5fd] font-medium transition-colors"
+        >
+          View linked finding →
+        </button>
+      </div>
+    </div>
   )
 }
 
+// ── Main section ─────────────────────────────────────────────────
 export function AttackPathSection() {
   const dispatch = useDispatch()
   const { attackPathScenarios } = REPORT
-  const [activeScenario, setActiveScenario] = useState(0)
-  const [activeTab, setActiveTab] = useState(0)
-  const [selectedNode, setSelectedNode] = useState<AttackPathNode | null>(null)
+  const [activeScenarioIdx, setActiveScenarioIdx] = useState(0)
+  const [activeTabIdx,      setActiveTabIdx]      = useState(0)
+  const [selectedNode,      setSelectedNode]      = useState<AttackPathNode | null>(null)
 
-  const scenario = attackPathScenarios[activeScenario]
+  const scenario = attackPathScenarios[activeScenarioIdx]
   if (!scenario) return null
-
-  const tab = scenario.tabs[activeTab]
+  const tab = scenario.tabs[activeTabIdx]
   if (!tab) return null
 
-  const positions = positionNodes(tab.nodes)
-  const svgWidth = Math.max(...Object.values(positions).map(p => p.x + NODE_WIDTH)) + 20
-  const svgHeight = Math.max(...Object.values(positions).map(p => p.y + NODE_HEIGHT)) + 20
+  const positions = buildPositions(tab.id, tab.nodes)
+  const { w: svgW, h: svgH } = canvasSize(positions)
+  const phases = PHASE_LABELS[tab.id] ?? []
+
+  function handleNodeClick(node: AttackPathNode) {
+    setSelectedNode(prev => (prev?.id === node.id ? null : node))
+  }
+
+  function handleDrillFinding(nodeId: string) {
+    const linked = REPORT.findings.find(f => f.linkedAttackPathNodes.includes(nodeId))
+    if (linked) dispatch({ type: 'SELECT_FINDING', id: linked.id })
+    else dispatch({ type: 'DRILL_FINDINGS', filters: {} })
+  }
+
+  // Arrow marker IDs
+  const MARKERS = [
+    { id: 'arr-crit', fill: '#dc2626' },
+    { id: 'arr-high', fill: '#ea580c' },
+    { id: 'arr-dim',  fill: '#2d4268' },
+  ]
+
+  function markerId(style: string): string {
+    if (style === 'critical') return 'arr-crit'
+    if (style === 'high')     return 'arr-high'
+    return 'arr-dim'
+  }
 
   return (
     <section id="section-attack-path" className="mb-10">
       <SectionHeading
         number={3}
         title="Attack Path Visualization"
-        subtitle="Interactive attack scenario map grounded in report evidence"
+        subtitle="Interactive scenario map — every node grounded in report evidence"
       />
 
-      {/* Scenario tabs */}
+      {/* Scenario selector */}
       <div className="flex gap-2 mb-4 flex-wrap">
         {attackPathScenarios.map((s, i) => (
           <button
             key={s.id}
-            onClick={() => { setActiveScenario(i); setActiveTab(0); setSelectedNode(null) }}
+            onClick={() => { setActiveScenarioIdx(i); setActiveTabIdx(0); setSelectedNode(null) }}
             className={cn(
               'flex items-center gap-2 px-3 py-2 rounded-[3px] border text-[11px] font-medium transition-all',
-              activeScenario === i
+              activeScenarioIdx === i
                 ? 'bg-[#0a1a3a] border-[#1e4da6] text-[#93c5fd]'
                 : 'bg-[#111b2e] border-[#1c2d47] text-[#4f6a96] hover:border-[#243552] hover:text-[#8fa3c8]'
             )}
           >
             <SeverityBadge severity={s.severity} size="sm" />
             <span>{s.label}</span>
+            <span className="font-mono text-[9px] opacity-60">Risk {s.score}/{s.scoreMax}</span>
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-5">
-        {/* Canvas */}
-        <div className="bg-[#050810] border border-[#1c2d47] rounded-md overflow-auto">
-          {/* Path tabs */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
+
+        {/* ── Canvas ───────────────────────────────────────── */}
+        <div className="bg-[#050810] border border-[#1c2d47] rounded-md overflow-hidden">
+
+          {/* Tab bar (if multiple paths) */}
           {scenario.tabs.length > 1 && (
-            <div className="flex border-b border-[#1c2d47] overflow-x-auto">
+            <div className="flex border-b border-[#1c2d47]">
               {scenario.tabs.map((t, i) => (
                 <button
                   key={t.id}
-                  onClick={() => { setActiveTab(i); setSelectedNode(null) }}
+                  onClick={() => { setActiveTabIdx(i); setSelectedNode(null) }}
                   className={cn(
-                    'px-4 py-2 text-[10px] font-medium border-b-[2px] whitespace-nowrap transition-all',
-                    activeTab === i
-                      ? 'border-b-[#2563eb] text-[#f0f4ff] bg-[#0a1a3a]'
-                      : 'border-b-transparent text-[#4f6a96] hover:text-[#8fa3c8]'
+                    'px-4 py-2 text-[10px] font-medium border-b-2 whitespace-nowrap transition-all',
+                    activeTabIdx === i
+                      ? 'border-[#2563eb] text-[#f0f4ff] bg-[#070f20]'
+                      : 'border-transparent text-[#4f6a96] hover:text-[#8fa3c8]'
                   )}
                 >
                   {t.label}
@@ -186,98 +451,139 @@ export function AttackPathSection() {
             </div>
           )}
 
-          {/* SVG diagram */}
-          <div className="p-4 overflow-x-auto overflow-y-auto min-h-[300px]">
-            <div className="relative" style={{ width: svgWidth, height: svgHeight, minHeight: 200 }}>
-              <svg className="absolute inset-0 pointer-events-none" width={svgWidth} height={svgHeight}>
+          {/* Diagram area */}
+          <div className="overflow-x-auto p-4">
+            <div className="relative" style={{ width: svgW, height: svgH }}>
+
+              {/* Phase column labels */}
+              {phases.map((phase, i) => (
+                <div
+                  key={phase}
+                  className="absolute flex items-center"
+                  style={{ left: i * COL_GAP, top: 0, width: NW, height: PHASE_H }}
+                >
+                  <span className="font-mono text-[8px] text-[#2d4268] uppercase tracking-widest truncate">
+                    {phase}
+                  </span>
+                </div>
+              ))}
+
+              {/* Phase separator */}
+              <div
+                className="absolute border-b border-[#1c2d47]"
+                style={{ left: 0, top: PHASE_H, width: '100%', height: 1 }}
+              />
+
+              {/* SVG edges (behind nodes) */}
+              <svg
+                className="absolute inset-0 pointer-events-none overflow-visible"
+                width={svgW}
+                height={svgH}
+              >
                 <defs>
-                  <marker id="arrowhead" markerWidth="6" markerHeight="5" refX="6" refY="2.5" orient="auto">
-                    <polygon points="0 0, 6 2.5, 0 5" fill="#2d4268" />
-                  </marker>
+                  {MARKERS.map(m => (
+                    <marker
+                      key={m.id}
+                      id={m.id}
+                      markerWidth="6"
+                      markerHeight="5"
+                      refX="5.5"
+                      refY="2.5"
+                      orient="auto"
+                    >
+                      <polygon points="0 0, 6 2.5, 0 5" fill={m.fill} />
+                    </marker>
+                  ))}
                 </defs>
-                <EdgeLines edges={tab.edges} positions={positions} />
+
+                {tab.edges.map((edge, i) => {
+                  const d = edgePath(edge, positions)
+                  if (!d) return null
+                  const color  = edgeColor(edge.style)
+                  const dashed = edgeIsDashed(edge.style)
+                  const primary = edge.style === 'critical' || edge.style === 'high'
+                  return (
+                    <path
+                      key={i}
+                      d={d}
+                      stroke={color}
+                      strokeWidth={primary ? 2 : 1.5}
+                      fill="none"
+                      strokeDasharray={dashed ? '5 3' : undefined}
+                      opacity={primary ? 1 : 0.45}
+                      markerEnd={`url(#${markerId(edge.style)})`}
+                    />
+                  )
+                })}
               </svg>
 
-              {tab.nodes.map(node => (
-                <div key={node.id} className="absolute" style={{ left: positions[node.id]?.x, top: positions[node.id]?.y }}>
-                  <NodeCard
-                    node={node}
-                    selected={selectedNode?.id === node.id}
-                    onClick={() => setSelectedNode(selectedNode?.id === node.id ? null : node)}
-                  />
+              {/* Nodes (above edges) */}
+              {tab.nodes.map(node => {
+                const pos = positions[node.id]
+                if (!pos) return null
+                return (
+                  <div key={node.id} className="absolute" style={{ left: pos.x, top: pos.y }}>
+                    <NodeCard
+                      node={node}
+                      selected={selectedNode?.id === node.id}
+                      primary={isPrimaryNode(node.id, tab.edges)}
+                      onClick={() => handleNodeClick(node)}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Bottom info strip */}
+          <div className="border-t border-[#1c2d47] px-4 py-2.5 flex items-center gap-4 flex-wrap justify-between">
+            <div className="flex items-center gap-4 flex-wrap">
+              {[
+                { color: '#dc2626', label: 'Critical path', dashed: false },
+                { color: '#ea580c', label: 'High-risk step', dashed: false },
+                { color: '#dc2626', label: 'Critical + persistence', dashed: true },
+                { color: '#2d4268', label: 'Lateral / secondary', dashed: true },
+              ].map(item => (
+                <div key={item.label} className="flex items-center gap-1.5">
+                  <svg width="24" height="8" className="shrink-0">
+                    <line
+                      x1="0" y1="4" x2="24" y2="4"
+                      stroke={item.color}
+                      strokeWidth={item.dashed ? 1.5 : 2.5}
+                      strokeDasharray={item.dashed ? '4 2' : undefined}
+                    />
+                  </svg>
+                  <span className="text-[9px] text-[#4f6a96]">{item.label}</span>
                 </div>
               ))}
             </div>
+            {/* Scenario 1 timeline hint */}
+            {tab.id === 'ap1' && (
+              <p className="font-mono text-[8px] text-[#4f6a96]">
+                T+0s: Email received &nbsp;→&nbsp; T+30s: Injection executes &nbsp;→&nbsp; T+120s: Fraud complete
+              </p>
+            )}
+            {tab.id === 'ap2' && (
+              <p className="font-mono text-[8px] text-[#4f6a96]">
+                Single compromised agent → 150+ agent blast radius via gRPC mTLS
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Evidence panel */}
-        <div className="space-y-4">
-          {/* Scenario meta */}
-          <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-            <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest mb-2">Scenario</p>
-            <p className="text-[13px] font-bold text-[#f0f4ff] mb-1">{scenario.label}</p>
-            <p className="text-[11px] text-[#8fa3c8] mb-3">{scenario.subtitle}</p>
-            <div className="flex items-center justify-between">
-              <SeverityBadge severity={scenario.severity} />
-              <span className="font-mono text-[11px] text-[#ef4444]">
-                Risk: {scenario.score}/{scenario.scoreMax}
-              </span>
-            </div>
-          </div>
-
-          {selectedNode ? (
-            <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest">Node Evidence</p>
-                <button onClick={() => setSelectedNode(null)} className="text-[#4f6a96] hover:text-[#f0f4ff] text-[12px]">✕</button>
-              </div>
-              <p className="text-[13px] font-bold text-[#f0f4ff] mb-1">{selectedNode.label}</p>
-              <div className="flex items-center gap-2 mb-3">
-                <SeverityBadge severity={selectedNode.severity} size="sm" />
-                {selectedNode.mitreTech && <TechniqueBadge id={selectedNode.mitreTech} />}
-              </div>
-              <EvidenceBlock quote={selectedNode.evidence} sourceDoc={selectedNode.sourceDoc} />
-              {selectedNode.impact && (
-                <div className="mt-3">
-                  <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest mb-1">Impact</p>
-                  <p className="text-[11px] text-[#8fa3c8]">{selectedNode.impact}</p>
-                </div>
-              )}
-              <button
-                onClick={() => {
-                  const linked = REPORT.findings.find(f =>
-                    f.linkedAttackPathNodes.includes(selectedNode.id)
-                  )
-                  if (linked) dispatch({ type: 'SELECT_FINDING', id: linked.id })
-                  else dispatch({ type: 'DRILL_FINDINGS', filters: {} })
-                }}
-                className="mt-3 text-[10px] text-[#3b82f6] hover:text-[#93c5fd] transition-colors font-medium"
-              >
-                View linked finding →
-              </button>
-            </div>
-          ) : (
-            <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-              <p className="text-[11px] text-[#4f6a96]">Click any node in the diagram to view evidence and linked findings.</p>
-              <div className="mt-4 space-y-2">
-                <p className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest">Legend</p>
-                {[
-                  { color: '#dc2626', label: 'Critical edge' },
-                  { color: '#ea580c', label: 'High edge' },
-                  { color: '#2d4268', label: 'Lateral / discovery edge', dashed: true },
-                ].map(item => (
-                  <div key={item.label} className="flex items-center gap-2">
-                    <svg width="30" height="10">
-                      <line x1="0" y1="5" x2="30" y2="5" stroke={item.color} strokeWidth="1.5" strokeDasharray={item.dashed ? '4 3' : undefined} />
-                    </svg>
-                    <span className="text-[10px] text-[#4f6a96]">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        {/* ── Evidence panel ──────────────────────────────── */}
+        <EvidencePanel
+          scenario={{
+            label:    scenario.label,
+            subtitle: scenario.subtitle,
+            severity: scenario.severity,
+            score:    scenario.score,
+            scoreMax: scenario.scoreMax,
+          }}
+          selectedNode={selectedNode}
+          onClose={() => setSelectedNode(null)}
+          onDrillFinding={handleDrillFinding}
+        />
       </div>
     </section>
   )
