@@ -168,6 +168,7 @@ function ThemeToggle() {
 
 // ── TopBar ────────────────────────────────────────────────────────────────────
 export function TopBar() {
+  const dispatch = useDispatch()
   return (
     <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-4 bg-tv-bg-panel border-b border-tv-border">
       {/* Left: Brand */}
