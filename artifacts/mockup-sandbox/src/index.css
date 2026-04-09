@@ -242,3 +242,27 @@
     pointer-events: none;
   }
 }
+
+/* ── Overview print export ─────────────────────────────────────────── */
+@media print {
+  body.print-overview header,
+  body.print-overview nav,
+  body.print-overview aside,
+  body.print-overview .no-print {
+    display: none !important;
+  }
+  body.print-overview main {
+    margin-left: 0 !important;
+    padding-top: 0 !important;
+  }
+  body.print-overview section:not(#section-overview) {
+    display: none !important;
+  }
+  body.print-overview #section-overview {
+    padding: 24px;
+  }
+  @page {
+    margin: 1cm;
+    size: A4 landscape;
+  }
+}

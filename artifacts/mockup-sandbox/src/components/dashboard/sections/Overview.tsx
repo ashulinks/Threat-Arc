@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { REPORT, getKPIValue } from '../../../lib/data'
 import { getSeverityTokens } from '../../../lib/severity'
 import { useDispatch } from '../../../store/DashboardStore'
@@ -28,62 +29,27 @@ function trendArrow(t: string) {
   return t.startsWith('↓') ? '↓' : t.startsWith('→') ? '→' : '↑'
 }
 
-// SVG arc gauge — semicircle, fills left→right based on pct (0–1)
-// cx=40 cy=40 r=32 → arc from (8,40) to (72,40) through top
-const ARC_R    = 32
-const ARC_CX   = 40
-const ARC_CY   = 40
-const ARC_LEN  = Math.PI * ARC_R  // 100.53
-
+// Arc gauge (semicircle) — used only for Domain Risk Register cards
 function ArcGauge({
-  pct, color, label, sublabel, size = 'md',
+  pct, color, label, size = 'sm',
 }: {
-  pct: number; color: string; label: string; sublabel?: string; size?: 'sm' | 'md'
+  pct: number; color: string; label: string; size?: 'sm'
 }) {
-  const r  = size === 'sm' ? 28 : 34
-  const cx = size === 'sm' ? 36 : 44
-  const cy = size === 'sm' ? 34 : 42
+  const r  = 28
+  const cx = 36
+  const cy = 34
   const w  = cx * 2
   const h  = cy + 6
   const arcLen = Math.PI * r
   const filled = Math.max(2, pct * arcLen)
   const lx = cx - r
   const rx = cx + r
-  const trackColor = 'var(--tv-bg-raised)'
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
-      {/* Track */}
-      <path
-        d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`}
-        fill="none"
-        stroke={trackColor}
-        strokeWidth={size === 'sm' ? 7 : 9}
-        strokeLinecap="round"
-      />
-      {/* Fill */}
-      <path
-        d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`}
-        fill="none"
-        stroke={color}
-        strokeWidth={size === 'sm' ? 7 : 9}
-        strokeLinecap="round"
-        strokeDasharray={`${filled} ${arcLen}`}
-      />
-      {/* Label */}
-      <text
-        x={cx} y={cy - 4}
-        textAnchor="middle"
-        fontSize={size === 'sm' ? 13 : 17}
-        fontWeight="700"
-        fontFamily="ui-monospace,monospace"
-        fill={color}
-      >{label}</text>
-      {sublabel && (
-        <text x={cx} y={cy + 9} textAnchor="middle" fontSize="6.5" fill="var(--tv-text-muted)" fontFamily="ui-monospace,monospace">
-          {sublabel}
-        </text>
-      )}
+      <path d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`} fill="none" stroke="var(--tv-bg-raised)" strokeWidth={7} strokeLinecap="round" />
+      <path d={`M ${lx},${cy} A ${r},${r} 0 0,1 ${rx},${cy}`} fill="none" stroke={color} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${filled} ${arcLen}`} />
+      <text x={cx} y={cy - 4} textAnchor="middle" fontSize={13} fontWeight="700" fontFamily="ui-monospace,monospace" fill={color}>{label}</text>
     </svg>
   )
 }
@@ -107,12 +73,19 @@ export function OverviewSection() {
     document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Donut chart — SVG segments, rotate -90 = starts at 12 o'clock
-  const DONUT_R  = 48
+  // Print export — shows only overview section via @media print + body class
+  const exportOverview = useCallback(() => {
+    document.body.classList.add('print-overview')
+    window.print()
+    // Remove class after print dialog closes (setTimeout allows dialog to close)
+    setTimeout(() => document.body.classList.remove('print-overview'), 500)
+  }, [])
+
+  // Donut chart
+  const DONUT_R = 48
   const DCX = 64
   const DCY = 64
   const CIRC = 2 * Math.PI * DONUT_R
-
   const donutSegs = (() => {
     const raw = [
       { label: 'Critical', val: counts.critical, color: '#dc2626' },
@@ -122,7 +95,7 @@ export function OverviewSection() {
     ]
     let cum = 0
     return raw.map(s => {
-      const len  = CIRC * (s.val / counts.total)
+      const len = CIRC * (s.val / counts.total)
       const dash = Math.max(0, len - 3)
       const offset = CIRC - cum
       cum += len
@@ -136,51 +109,50 @@ export function OverviewSection() {
     severity: string; issuesSummary: string; trend: string;
   }>
 
-  // Remediation timeline data (P1/P2 not shown elsewhere in Overview)
+  // Remediation phases — horizontal bar lane chart
   const remediationPhases = [
-    { label: 'P0', count: counts.p0, window: '0–30 days',   color: '#dc2626', textColor: 'text-[#ef4444]', desc: 'Immediate' },
-    { label: 'P1', count: counts.p1, window: '30–90 days',  color: '#ea580c', textColor: 'text-[#f97316]', desc: 'Short-term' },
-    { label: 'P2', count: counts.p2, window: '90–180 days', color: '#d97706', textColor: 'text-[#fbbf24]', desc: 'Strategic'  },
+    { label: 'P0' as Priority, count: counts.p0, window: '0–30 days',   color: '#dc2626', bg: 'bg-[#dc2626]', textColor: 'text-[#ef4444]', desc: 'Immediate'  },
+    { label: 'P1' as Priority, count: counts.p1, window: '30–90 days',  color: '#ea580c', bg: 'bg-[#ea580c]', textColor: 'text-[#f97316]', desc: 'Short-term' },
+    { label: 'P2' as Priority, count: counts.p2, window: '90–180 days', color: '#d97706', bg: 'bg-[#d97706]', textColor: 'text-[#fbbf24]', desc: 'Strategic'  },
   ]
+  const maxPhasePct = Math.max(...remediationPhases.map(p => p.count / counts.total))
 
   return (
     <section id="section-overview" className="mb-10">
 
-      {/* ── Posture Banner ─────────────────────────────────────── */}
-      <div className="mb-5 flex items-center border border-tv-border border-l-[3px] border-l-[#dc2626] bg-tv-bg-raised overflow-hidden">
-        <div className="flex items-center gap-2.5 px-4 py-2.5 border-r border-tv-border flex-shrink-0">
-          <div className="w-1.5 h-4 bg-[#dc2626]" />
-          <span className="font-mono text-[10px] font-bold text-[#ef4444] tracking-widest uppercase">
-            Critical Risk Posture
-          </span>
-        </div>
-        <p className="text-[11px] text-tv-text-secondary px-4 py-2.5 flex-1 hidden md:block leading-snug">
-          {overview.alertBanner.description}
-        </p>
-        <div className="flex items-center ml-auto border-l border-tv-border divide-x divide-tv-border flex-shrink-0">
-          {[
-            { label: 'Critical', val: counts.critical, color: 'text-[#ef4444]' },
-            { label: 'High',     val: counts.high,     color: 'text-[#f97316]' },
-            { label: 'Medium',   val: counts.medium,   color: 'text-tv-text-secondary' },
-            { label: 'P0',       val: counts.p0,       color: 'text-[#ef4444]' },
-          ].map(item => (
-            <div key={item.label} className="px-4 py-2.5 flex items-center gap-1.5">
-              <span className={cn('font-mono text-[11px] font-bold', item.color)}>{item.val}</span>
-              <span className="font-mono text-[9px] text-tv-text-muted uppercase hidden lg:inline">{item.label}</span>
-            </div>
-          ))}
-        </div>
+      {/* ── 1. Section Heading + Export button ─────────────────── */}
+      <div className="flex items-start justify-between mb-4">
+        <SectionHeading
+          number={1}
+          title="Executive Risk Brief"
+          subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
+          severity="CRITICAL"
+        />
+        <button
+          onClick={exportOverview}
+          className="no-print flex-shrink-0 ml-4 mt-0.5 flex items-center gap-1.5 px-3 py-1.5 border border-tv-border bg-tv-bg-panel hover:bg-tv-bg-hover transition-colors rounded-[2px] font-mono text-[10px] text-tv-text-secondary"
+        >
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" className="opacity-60">
+            <path d="M6 1v7M3 5.5l3 3 3-3M1 9v1.5a.5.5 0 00.5.5h9a.5.5 0 00.5-.5V9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Export Overview
+        </button>
       </div>
 
-      {/* ── Section Heading ─────────────────────────────────────── */}
-      <SectionHeading
-        number={1}
-        title="Executive Risk Brief"
-        subtitle={`${overview.project}  ·  ${overview.assessmentDate}`}
-        severity="CRITICAL"
-      />
+      {/* ── 2. Critical Risk Exposure banner — no count badges ──── */}
+      <div className="mb-6 flex items-center border border-tv-border border-l-[3px] border-l-[#dc2626] bg-tv-bg-raised overflow-hidden">
+        <div className="flex items-center gap-2.5 px-4 py-3 border-r border-tv-border flex-shrink-0">
+          <div className="w-1.5 h-5 bg-[#dc2626]" />
+          <span className="font-mono text-[10px] font-bold text-[#ef4444] tracking-widest uppercase whitespace-nowrap">
+            Critical Risk Exposure
+          </span>
+        </div>
+        <p className="text-[11px] text-tv-text-secondary px-5 py-3 flex-1 leading-snug">
+          {overview.alertBanner.description}
+        </p>
+      </div>
 
-      {/* ── Four KPI Cards ─────────────────────────────────────── */}
+      {/* ── 3. Four KPI Cards ──────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div className="bg-tv-bg-panel border border-tv-border border-t-[2px] border-t-[#dc2626] px-5 py-4">
           <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-1">Critical Findings</p>
@@ -215,21 +187,16 @@ export function OverviewSection() {
             <span className="font-mono text-[10px] text-tv-text-muted">items</span>
           </div>
           <button
-            onClick={() => {
-              dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: ['P0'] } })
-              scrollTo('findings')
-            }}
+            onClick={() => { dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: ['P0'] } }); scrollTo('findings') }}
             className="mt-1.5 font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors"
-          >
-            View P0 findings →
-          </button>
+          >View P0 findings →</button>
         </div>
       </div>
 
-      {/* ── Main Body: 2-column ─────────────────────────────────── */}
+      {/* ── 4. Main Body: 2-column ─────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_252px] gap-6">
 
-        {/* ── Left Column ─────────────────────────────────────────── */}
+        {/* Left Column */}
         <div className="space-y-5">
 
           {/* Top Risk Scenario */}
@@ -253,58 +220,69 @@ export function OverviewSection() {
               })}
             </div>
             <div className="px-5 py-3 border-t border-tv-border flex items-center gap-4">
-              <button onClick={() => scrollTo('attack-path')} className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors">
-                View Attack Path →
-              </button>
-              <button onClick={() => scrollTo('findings')} className="font-mono text-[10px] text-tv-text-muted hover:text-tv-text-secondary transition-colors">
-                All {counts.total} Findings →
-              </button>
+              <button onClick={() => scrollTo('attack-path')} className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors">View Attack Path →</button>
+              <button onClick={() => scrollTo('findings')} className="font-mono text-[10px] text-tv-text-muted hover:text-tv-text-secondary transition-colors">All {counts.total} Findings →</button>
             </div>
           </div>
 
-          {/* ── Remediation Timeline ── (NEW — P0/P1/P2 not shown elsewhere in Overview) */}
+          {/* ── Remediation Timeline — HORIZONTAL BAR LANES (different from arc gauges) ── */}
           <div className="border border-tv-border bg-tv-bg-panel">
             <div className="px-5 pt-4 pb-3 border-b border-tv-border flex items-baseline justify-between">
               <div>
                 <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Remediation Timeline</p>
-                <p className="text-[11px] text-tv-text-muted mt-0.5">{counts.p0 + counts.p1 + counts.p2} findings across three action windows</p>
+                <p className="text-[11px] text-tv-text-muted mt-0.5">
+                  {counts.p0 + counts.p1 + counts.p2} findings across three action windows
+                </p>
               </div>
               <button onClick={() => scrollTo('recommendations')} className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors">
                 View recommendations →
               </button>
             </div>
-            <div className="grid grid-cols-3 divide-x divide-tv-border">
-              {remediationPhases.map((phase) => (
-                <div
-                  key={phase.label}
-                  className="flex flex-col items-center px-3 py-4 cursor-pointer hover:bg-tv-bg-hover transition-colors"
-                  onClick={() => {
-                    dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [phase.label as Priority] } })
-                    scrollTo('findings')
-                  }}
-                >
-                  {/* Arc gauge — fill = count / total findings */}
-                  <div className="w-[96px]">
-                    <ArcGauge
-                      pct={phase.count / counts.total}
-                      color={phase.color}
-                      label={String(phase.count)}
-                      sublabel="findings"
-                      size="md"
-                    />
+
+            <div className="px-5 py-4 space-y-4">
+              {remediationPhases.map((phase) => {
+                const pct = phase.count / counts.total
+                // Scale bar relative to largest phase so bars fill the space meaningfully
+                const scaledPct = pct / maxPhasePct
+                return (
+                  <div
+                    key={phase.label}
+                    className="cursor-pointer group"
+                    onClick={() => { dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: [phase.label] } }); scrollTo('findings') }}
+                  >
+                    {/* Row header */}
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-3">
+                        <span className={cn('font-mono text-[11px] font-bold w-6', phase.textColor)}>{phase.label}</span>
+                        <span className="text-[11px] text-tv-text-secondary">{phase.desc}</span>
+                        <span className="font-mono text-[9px] text-tv-text-subtle">{phase.window}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn('font-mono text-[15px] font-bold', phase.textColor)}>{phase.count}</span>
+                        <span className="font-mono text-[9px] text-tv-text-muted">findings</span>
+                        <span className={cn('font-mono text-[9px] text-tv-text-muted opacity-0 group-hover:opacity-100 transition-opacity')}>→ filter</span>
+                      </div>
+                    </div>
+                    {/* Horizontal bar track */}
+                    <div className="h-[10px] w-full bg-tv-bg-raised rounded-[2px] overflow-hidden">
+                      <div
+                        className={cn('h-full rounded-[2px] transition-all', phase.bg)}
+                        style={{ width: `${scaledPct * 100}%` }}
+                      />
+                    </div>
+                    {/* Tick marks underneath — divides into 5 equal segments */}
+                    <div className="flex justify-between mt-1 px-0.5">
+                      {[0, 25, 50, 75, 100].map(tick => (
+                        <span key={tick} className="font-mono text-[7px] text-tv-text-subtle leading-none">{tick}%</span>
+                      ))}
+                    </div>
                   </div>
-                  <div className="mt-1 text-center">
-                    <span className={cn('font-mono text-[13px] font-bold', phase.textColor)}>{phase.label}</span>
-                    <span className="ml-1.5 font-mono text-[9px] text-tv-text-muted">·</span>
-                    <span className="ml-1.5 font-mono text-[9px] text-tv-text-muted">{phase.desc}</span>
-                    <p className="font-mono text-[9px] text-tv-text-subtle mt-0.5">{phase.window}</p>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
 
-          {/* ── Domain Scorecard Grid — 4×2 arc gauge cards ── */}
+          {/* ── Domain Risk Register — 4×2 arc gauge cards ── */}
           <div>
             <div className="flex items-baseline justify-between mb-2.5">
               <div>
@@ -324,10 +302,7 @@ export function OverviewSection() {
                 return (
                   <div
                     key={domain.id}
-                    onClick={() => {
-                      dispatch({ type: 'DRILL_FINDINGS', filters: {} })
-                      scrollTo('findings')
-                    }}
+                    onClick={() => { dispatch({ type: 'DRILL_FINDINGS', filters: {} }); scrollTo('findings') }}
                     className={cn(
                       'border border-tv-border border-l-[2px] bg-tv-bg-panel',
                       'cursor-pointer hover:bg-tv-bg-hover transition-colors group',
@@ -335,25 +310,18 @@ export function OverviewSection() {
                       bL
                     )}
                   >
-                    {/* Arc gauge */}
                     <div className="w-[76px]">
-                      <ArcGauge pct={pct} color={color} label={String(domain.score)} size="sm" />
+                      <ArcGauge pct={pct} color={color} label={String(domain.score)} />
                     </div>
-
-                    {/* Domain name */}
                     <p className="text-center text-[10px] font-medium text-tv-text-primary leading-tight mt-1 line-clamp-2 px-1">
                       {domain.name}
                     </p>
-
-                    {/* Severity badge + trend */}
                     <div className="flex items-center gap-1.5 mt-1.5 flex-wrap justify-center">
                       <SeverityBadge severity={sev} size="sm" />
                       <span className={cn('font-mono text-[12px] font-bold', trendColor(domain.trend))}>
                         {trendArrow(domain.trend)}
                       </span>
                     </div>
-
-                    {/* Issues summary */}
                     <p className="text-[8.5px] text-tv-text-muted text-center mt-1 leading-snug line-clamp-1">
                       {domain.issuesSummary}
                     </p>
@@ -364,10 +332,10 @@ export function OverviewSection() {
           </div>
         </div>
 
-        {/* ── Right Sidebar ─────────────────────────────────────────── */}
+        {/* Right Sidebar */}
         <div className="space-y-4">
 
-          {/* Donut chart */}
+          {/* Severity donut */}
           <div className="border border-tv-border bg-tv-bg-panel px-5 py-4">
             <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-4">Risk Exposure Overview</p>
             <div className="flex items-center gap-4">
@@ -377,10 +345,8 @@ export function OverviewSection() {
                   {donutSegs.map(seg => (
                     <circle
                       key={seg.label}
-                      r={DONUT_R} cx={DCX} cy={DCY}
-                      fill="none"
-                      stroke={seg.color}
-                      strokeWidth={12}
+                      r={DONUT_R} cx={DCX} cy={DCY} fill="none"
+                      stroke={seg.color} strokeWidth={12}
                       strokeDasharray={`${seg.dash} ${CIRC - seg.dash}`}
                       strokeDashoffset={seg.offset}
                       transform={`rotate(-90 ${DCX} ${DCY})`}
@@ -411,10 +377,10 @@ export function OverviewSection() {
             </div>
             <div className="divide-y divide-tv-border">
               {[
-                { label: 'Revenue at Risk',  value: overview.revenueImpact,  hot: false },
-                { label: 'Downtime Cost',    value: overview.downtimeCost,   hot: true  },
-                { label: 'PII Records',      value: '2M+ customer records',  hot: false },
-                { label: 'Compliance',       value: overview.complianceRequirements?.join(' · ') ?? 'SOC 2 · NIST · HIPAA', hot: false },
+                { label: 'Revenue at Risk', value: overview.revenueImpact, hot: false },
+                { label: 'Downtime Cost',   value: overview.downtimeCost,  hot: true  },
+                { label: 'PII Records',     value: '2M+ customer records', hot: false },
+                { label: 'Compliance',      value: overview.complianceRequirements?.join(' · ') ?? 'SOC 2 · NIST · HIPAA', hot: false },
               ].map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-2 px-4 py-2.5">
                   <span className="text-[10px] text-tv-text-muted flex-shrink-0">{row.label}</span>
@@ -455,18 +421,12 @@ export function OverviewSection() {
               <span className="text-[11px] text-tv-text-secondary">findings · 0–30 day window</span>
             </div>
             <button
-              onClick={() => {
-                dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: ['P0'] } })
-                scrollTo('findings')
-              }}
+              onClick={() => { dispatch({ type: 'SET_FINDING_FILTERS', filters: { priority: ['P0'] } }); scrollTo('findings') }}
               className="font-mono text-[10px] text-[#3b82f6] hover:text-tv-accent-text transition-colors"
-            >
-              View P0 findings →
-            </button>
+            >View P0 findings →</button>
           </div>
         </div>
       </div>
     </section>
   )
 }
-
