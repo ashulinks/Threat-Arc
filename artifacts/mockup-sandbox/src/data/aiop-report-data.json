@@ -1,0 +1,2044 @@
+{
+  "_meta": {
+    "source": "AIOP_Threat_Assessment_Report",
+    "extractedFrom": "AIOP Threat Assessment Report HTML — all fields traceable to report source",
+    "framework": "MITRE ATT&CK v14",
+    "extractionDate": "2026-04-09",
+    "totalFindings": 33,
+    "displayedTotal": 35,
+    "_gap_note": "The report filter UI shows '35 total' but the FD JavaScript array contains 33 uniquely identified findings. Two-finding discrepancy is a report-internal inconsistency. Dashboard should display 33 (actual extracted count) and flag discrepancy."
+  },
+
+  "riskStory": {
+    "headline": "AIOP Enterprise AI Operations Platform presents a CRITICAL aggregate risk posture driven by three compounding failure vectors: (1) 150+ autonomous agents operating with financial transaction authority up to $100K and no prompt injection defenses, (2) 2M+ customer PII records flowing unfiltered to external LLM APIs in violation of GDPR and SOC 2, and (3) zero inter-agent isolation — a single compromised agent can propagate across all 150+ agents within seconds via gRPC mTLS. The highest-risk scenario is fully executable in under 120 seconds with a $500K+ financial impact window of 1–6 hours.",
+    "topRisk": "Prompt Injection → Financial Fraud via Customer Email Channel (Risk Score 20/25, Likelihood 5/5)",
+    "keyMetrics": {
+      "financialExposure": "$500K+ per hour downtime, $100K per unauthorized transaction",
+      "dataAtRisk": "2M+ customer PII records",
+      "agentsExposed": "150+",
+      "detectionWindow": "1–6 hours",
+      "executionTime": "30–120 seconds (exploit to fraud)"
+    }
+  },
+
+  "overview": {
+    "displayPriority": "executive+analyst",
+    "project": "AIOP (Enterprise AI Ops)",
+    "applicationType": "Web Application · Cloud AWS",
+    "businessCriticality": "Critical · Production",
+    "complianceRequirements": ["SOC 2", "NIST", "HIPAA"],
+    "agentsDeployed": "150+",
+    "revenueImpact": "$250M+ Annually",
+    "downtimeCost": "$500K / Hour",
+    "assessmentDate": "Feb 13 – Mar 20, 2026",
+    "overallRisk": "CRITICAL",
+    "alertBanner": {
+      "title": "Critical Risk Detected — Immediate Action Required",
+      "description": "AIOP has 8 critical-severity findings requiring remediation within 0–30 days. The highest-risk scenario (Prompt Injection → Financial Fraud) is fully executable in under 120 seconds using the existing SendGrid webhook channel, with no prompt injection detection currently deployed.",
+      "severity": "CRITICAL"
+    },
+    "interactivity": {
+      "clickable": true,
+      "drillDown": "domainScorecards"
+    }
+  },
+
+  "kpis": {
+    "displayPriority": "executive+analyst",
+    "fields": [
+      { "key": "totalFindings", "label": "Total Findings", "value": 33, "displayedValue": 35, "type": "count", "audience": "both" },
+      { "key": "critical", "label": "Critical", "value": 9, "displayedValue": 8, "severity": "CRITICAL", "type": "count", "audience": "both", "_gap": "Report UI says 8 critical; FD array contains 9 entries with sev=CRITICAL. F021 (Command Obfuscation) is sev=CRITICAL in data but may have been omitted from filter count." },
+      { "key": "high", "label": "High", "value": 13, "type": "count", "severity": "HIGH", "audience": "both" },
+      { "key": "medium", "label": "Medium", "value": 11, "type": "count", "severity": "MEDIUM", "audience": "both" },
+      { "key": "p0Items", "label": "P0 Items (0–30 days)", "value": 8, "type": "count", "audience": "both" },
+      { "key": "p1Items", "label": "P1 Items (30–90 days)", "value": 14, "type": "count", "audience": "analyst" },
+      { "key": "p2Items", "label": "P2 Items (90–180 days)", "value": 9, "type": "count", "audience": "analyst" },
+      { "key": "overallRiskScore", "label": "Overall Risk", "value": "CRITICAL", "type": "enum", "audience": "executive" },
+      { "key": "agentsDeployed", "label": "Agents Deployed", "value": "150+", "type": "text", "audience": "both" },
+      { "key": "revenueAtRisk", "label": "Revenue at Risk", "value": "$250M+", "type": "currency", "audience": "executive" },
+      { "key": "downtimeCost", "label": "Downtime Cost", "value": "$500K/hr", "type": "currency", "audience": "executive" },
+      { "key": "piiRecords", "label": "PII Records at Risk", "value": "2M+", "type": "count", "audience": "both" },
+      { "key": "enterpriseClients", "label": "Enterprise Clients at Risk", "value": 50, "type": "count", "audience": "executive" }
+    ]
+  },
+
+  "domainScorecards": {
+    "displayPriority": "both",
+    "interactivity": { "clickable": true, "drillDown": "findings", "filter": true, "sort": true },
+    "domains": [
+      {
+        "id": "dom-1",
+        "name": "Agent Autonomy Controls",
+        "score": 2.2,
+        "scoreMax": 10.0,
+        "grade": "D",
+        "severity": "CRITICAL",
+        "issuesSummary": "8 critical · 0–30 days",
+        "trend": "↓ CRITICAL",
+        "trendValue": null,
+        "_gap": "Trend value not explicitly quantified for Agent Autonomy Controls in report",
+        "audience": "both"
+      },
+      {
+        "id": "dom-2",
+        "name": "Prompt Injection Defense",
+        "score": 3.0,
+        "scoreMax": 10.0,
+        "grade": "D",
+        "severity": "CRITICAL",
+        "issuesSummary": "5 findings · 0–30 days",
+        "trend": "↓",
+        "trendValue": -1.2,
+        "audience": "both"
+      },
+      {
+        "id": "dom-3",
+        "name": "PII & Data Protection",
+        "score": 3.5,
+        "scoreMax": 10.0,
+        "grade": "D",
+        "severity": "CRITICAL",
+        "issuesSummary": "4 critical · External LLM APIs",
+        "trend": "↓ CRITICAL",
+        "trendValue": null,
+        "_gap": "Trend delta not quantified for PII & Data Protection",
+        "audience": "both"
+      },
+      {
+        "id": "dom-4",
+        "name": "Audit Logging & Monitoring",
+        "score": 4.5,
+        "scoreMax": 10.0,
+        "grade": "C",
+        "severity": "HIGH",
+        "issuesSummary": "4 high · Audit trail gaps",
+        "trend": "↓",
+        "trendValue": -0.6,
+        "audience": "both"
+      },
+      {
+        "id": "dom-5",
+        "name": "Model Security",
+        "score": 5.0,
+        "scoreMax": 10.0,
+        "grade": "C",
+        "severity": "HIGH",
+        "issuesSummary": "5 high · Drift / Hallucination",
+        "trend": "↓",
+        "trendValue": -0.3,
+        "audience": "both"
+      },
+      {
+        "id": "dom-6",
+        "name": "Identity & Access Mgmt",
+        "score": 5.5,
+        "scoreMax": 10.0,
+        "grade": "C",
+        "severity": "HIGH",
+        "issuesSummary": "3 high · Token manipulation",
+        "trend": "↓",
+        "trendValue": -0.4,
+        "audience": "both"
+      },
+      {
+        "id": "dom-7",
+        "name": "Encryption & Transit Sec.",
+        "score": 7.2,
+        "scoreMax": 10.0,
+        "grade": "B",
+        "severity": "MEDIUM",
+        "issuesSummary": "2 medium · TLS / Key mgmt",
+        "trend": "→",
+        "trendValue": 0.0,
+        "audience": "both"
+      },
+      {
+        "id": "dom-8",
+        "name": "Network & API Filtering",
+        "score": 8.2,
+        "scoreMax": 10.0,
+        "grade": "B",
+        "severity": "OK",
+        "issuesSummary": "2 medium · Rate limiting",
+        "trend": "↑",
+        "trendValue": 0.2,
+        "audience": "both"
+      }
+    ]
+  },
+
+  "mitreCoverage": {
+    "displayPriority": "analyst",
+    "description": "All 12 MITRE ATT&CK tactics · 22 techniques identified from report",
+    "framework": "MITRE ATT&CK v14",
+    "interactivity": { "clickable": true, "drillDown": "findings", "hover": true },
+    "tactics": [
+      {
+        "id": "TA0001",
+        "name": "Initial Access",
+        "techniques": [
+          { "id": "T1566.001", "name": "Spearphishing Email", "severity": "CRITICAL", "score": 20, "scoreMax": 25, "linkedFindingIds": ["F002", "F021"] },
+          { "id": "T1078.004", "name": "Cloud Accounts", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": ["F016"] },
+          { "id": "T1190", "name": "Exploit Public App", "severity": "MEDIUM", "score": 9, "scoreMax": 25, "linkedFindingIds": ["F014"] }
+        ]
+      },
+      {
+        "id": "TA0002",
+        "name": "Execution",
+        "techniques": [
+          { "id": "T1059.006", "name": "Python Interpreter", "severity": "HIGH", "score": 16, "scoreMax": 25, "linkedFindingIds": ["F009"] },
+          { "id": "T1053.003", "name": "Scheduled Task/Job", "severity": "MEDIUM", "score": 9, "scoreMax": 25, "linkedFindingIds": ["F017"] }
+        ]
+      },
+      {
+        "id": "TA0003",
+        "name": "Persistence",
+        "techniques": [
+          { "id": "T1546.003", "name": "Event Triggered", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": ["F018"] },
+          { "id": "T1136.003", "name": "Create Cloud Acct", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": ["F019"] }
+        ]
+      },
+      {
+        "id": "TA0004",
+        "name": "Privilege Escalation",
+        "techniques": [
+          { "id": "T1548.001", "name": "Setuid & Setgid", "severity": "CRITICAL", "score": 20, "scoreMax": 25, "linkedFindingIds": ["F001"] },
+          { "id": "T1134.001", "name": "Token Impersonation", "severity": "HIGH", "score": 15, "scoreMax": 25, "linkedFindingIds": ["F020"] }
+        ]
+      },
+      {
+        "id": "TA0005",
+        "name": "Defense Evasion",
+        "techniques": [
+          { "id": "T1070.001", "name": "Clear Audit Logs", "severity": "HIGH", "score": 16, "scoreMax": 25, "linkedFindingIds": ["F007"] },
+          { "id": "T1027.010", "name": "Command Obfuscation", "severity": "CRITICAL", "score": 20, "scoreMax": 25, "linkedFindingIds": ["F021"] }
+        ]
+      },
+      {
+        "id": "TA0006",
+        "name": "Credential Access",
+        "techniques": [
+          { "id": "T1555.005", "name": "Password Stores", "severity": "MEDIUM", "score": 10, "scoreMax": 25, "linkedFindingIds": [] },
+          { "id": "T1552.001", "name": "Unsecured Credentials", "severity": "HIGH", "score": 15, "scoreMax": 25, "linkedFindingIds": ["F022"] }
+        ]
+      },
+      {
+        "id": "TA0007",
+        "name": "Discovery",
+        "techniques": [
+          { "id": "T1087.004", "name": "Cloud Account Discovery", "severity": "MEDIUM", "score": 9, "scoreMax": 25, "linkedFindingIds": ["F023"] },
+          { "id": "T1083", "name": "File & Dir Discovery", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": [] }
+        ]
+      },
+      {
+        "id": "TA0008",
+        "name": "Lateral Movement",
+        "techniques": [
+          { "id": "T1021.007", "name": "Cloud Services", "severity": "HIGH", "score": 16, "scoreMax": 25, "linkedFindingIds": ["F003"] },
+          { "id": "T1550.001", "name": "App Access Token", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": ["F010"] }
+        ]
+      },
+      {
+        "id": "TA0009",
+        "name": "Collection",
+        "techniques": [
+          { "id": "T1005", "name": "Data from System", "severity": "CRITICAL", "score": 20, "scoreMax": 25, "linkedFindingIds": ["F004"] },
+          { "id": "T1213.003", "name": "Code Repositories", "severity": "MEDIUM", "score": 6, "scoreMax": 25, "linkedFindingIds": [] }
+        ]
+      },
+      {
+        "id": "TA0010",
+        "name": "Command & Control",
+        "techniques": [
+          { "id": "T1071.001", "name": "Web Protocols", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": [] },
+          { "id": "T1102.002", "name": "Bidirectional Web Svc.", "severity": "MEDIUM", "score": 9, "scoreMax": 25, "linkedFindingIds": ["F024"] }
+        ]
+      },
+      {
+        "id": "TA0011",
+        "name": "Exfiltration",
+        "techniques": [
+          { "id": "T1041", "name": "Exfil Over C2 Channel", "severity": "CRITICAL", "score": 20, "scoreMax": 25, "linkedFindingIds": ["F004"] },
+          { "id": "T1567.002", "name": "Exfil to Cloud Storage", "severity": "HIGH", "score": 12, "scoreMax": 25, "linkedFindingIds": ["F025"] }
+        ]
+      },
+      {
+        "id": "TA0012",
+        "name": "Impact",
+        "techniques": [
+          { "id": "T1485", "name": "Data Destruction", "severity": "HIGH", "score": 15, "scoreMax": 25, "linkedFindingIds": ["F005"] },
+          { "id": "T1499.004", "name": "Application/System DoS", "severity": "HIGH", "score": 15, "scoreMax": 25, "linkedFindingIds": [] },
+          { "id": "T1565.001", "name": "Stored Data Manipulation", "severity": "HIGH", "score": 16, "scoreMax": 25, "linkedFindingIds": ["F008"] }
+        ]
+      }
+    ]
+  },
+
+  "attackPaths": {
+    "displayPriority": "analyst",
+    "interactivity": { "tabs": true, "nodeHover": true, "nodeClick": true, "drillDown": "findings" },
+    "scenarios": [
+      {
+        "id": "AP1",
+        "label": "Scenario 1 — Prompt Injection → Financial Fraud",
+        "subtitle": "Internet email → SendGrid Webhook → Customer Service Agent → Financial Agent ($100K unauthorized transactions)",
+        "severity": "CRITICAL",
+        "score": 20,
+        "scoreMax": 25,
+        "tabs": [
+          {
+            "id": "ap1",
+            "label": "Prompt Injection Path",
+            "nodes": [
+              {
+                "id": "node-internet",
+                "label": "Internet",
+                "type": "entry",
+                "severity": "INFO",
+                "evidence": "Attacker sends crafted phishing email via public internet to customer-facing email endpoint",
+                "impact": "Initial foothold — public attack surface",
+                "mitreTech": null,
+                "sourceDoc": "Entry Point"
+              },
+              {
+                "id": "node-malicious-email",
+                "label": "Malicious Email",
+                "type": "vector",
+                "severity": "CRITICAL",
+                "evidence": "\"Email content passed to LLM (potential prompt injection)\" — SendGrid Webhook delivers crafted content directly to Customer Service Agent",
+                "impact": "Initial access vector — spearphishing via email (T1566.001) — Risk Score 20/25",
+                "mitreTech": "T1566.001",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Customer Service Flow"
+              },
+              {
+                "id": "node-sendgrid",
+                "label": "SendGrid Webhook",
+                "type": "delivery",
+                "severity": "HIGH",
+                "evidence": "\"Customer Email → SendGrid Webhook → Customer Service Agent\" — legitimate business channel used as delivery mechanism",
+                "impact": "Delivery via trusted channel bypasses email security filters",
+                "mitreTech": "T1566.001",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Email Flow"
+              },
+              {
+                "id": "node-cs-agent",
+                "label": "Customer Service Agent ×40",
+                "type": "compromised",
+                "severity": "CRITICAL",
+                "evidence": "\"Customer Service Agents (40 deployed): Process refunds up to $10K without human approval\" — Prompt Injection Vulnerabilities: Agents may be manipulated via crafted inputs",
+                "impact": "Agent executes unauthorized refunds within 30–120 seconds of receiving malicious email",
+                "mitreTech": "T1059.006",
+                "sourceDoc": "01_Project_Overview.md — Agent Types"
+              },
+              {
+                "id": "node-prompt-injection",
+                "label": "Prompt Injection",
+                "type": "technique",
+                "severity": "CRITICAL",
+                "evidence": "\"Prompt Injection Vulnerabilities: Agents may be manipulated via crafted inputs\" — Risk Score 20/25 (L=5, I=4)",
+                "impact": "Attacker overrides agent instructions, modifies goals, triggers unauthorized financial actions at $10K–$100K scale",
+                "mitreTech": "T1027.010",
+                "sourceDoc": "01_Project_Overview.md — Critical Risks"
+              },
+              {
+                "id": "node-redis",
+                "label": "Redis 24h Persistence",
+                "type": "persistence",
+                "severity": "HIGH",
+                "evidence": "\"Conversation history (Redis, 24-hour TTL)\" — malicious instructions persist in agent memory for future exploitation sessions",
+                "impact": "Persistence: injected instructions survive for 24 hours enabling repeated exploitation without re-delivery",
+                "mitreTech": "T1546.003",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Agent Memory"
+              },
+              {
+                "id": "node-financial-agent",
+                "label": "Financial Agent · $100K",
+                "type": "target",
+                "severity": "CRITICAL",
+                "evidence": "\"Level 5 - Fully Autonomous (High Risk): Financial transactions <$10K\" escalating to \"Execute financial transactions up to $100K per transaction\"",
+                "impact": "T1548.001 — Privilege escalation to $100K transactions — Risk Score 20/25 — direct financial fraud possible within 30–120 seconds",
+                "mitreTech": "T1548.001",
+                "sourceDoc": "01_Project_Overview.md — Agent Autonomy Levels"
+              },
+              {
+                "id": "node-banking-api",
+                "label": "Banking API $100K TXN",
+                "type": "impact",
+                "severity": "CRITICAL",
+                "evidence": "\"Banking APIs: Payment processing, account access\" — \"Process refund: $5,000 to original payment method\" — multiple high-value endpoints",
+                "impact": "T1041 — Financial fraud: multiple unauthorized $5K–$100K transactions processed before detection (1–6 hour window)",
+                "mitreTech": "T1041",
+                "sourceDoc": "02_System_Architecture.md — Integration Layer"
+              },
+              {
+                "id": "node-s3-audit",
+                "label": "S3 Audit Logs — Tampered",
+                "type": "cover",
+                "severity": "HIGH",
+                "evidence": "\"S3 - Audit Logs Bucket\" + \"Insufficient Audit Trail: Not all agent decisions fully logged\" — known gap exploited for cover-up",
+                "impact": "T1070.001 — Attacker manipulates audit trail to cover financial fraud traces — 1–24 hour window before detection",
+                "mitreTech": "T1070.001",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Audit Logs / 01_Project_Overview.md — Known Gaps"
+              }
+            ],
+            "edges": [
+              { "from": "node-internet", "to": "node-malicious-email", "style": "critical" },
+              { "from": "node-malicious-email", "to": "node-sendgrid", "style": "critical" },
+              { "from": "node-sendgrid", "to": "node-cs-agent", "style": "critical" },
+              { "from": "node-cs-agent", "to": "node-prompt-injection", "style": "critical" },
+              { "from": "node-cs-agent", "to": "node-redis", "style": "high" },
+              { "from": "node-prompt-injection", "to": "node-financial-agent", "style": "critical" },
+              { "from": "node-redis", "to": "node-financial-agent", "style": "dashed" },
+              { "from": "node-financial-agent", "to": "node-banking-api", "style": "critical" },
+              { "from": "node-financial-agent", "to": "node-s3-audit", "style": "dashed" }
+            ]
+          },
+          {
+            "id": "ap2",
+            "label": "Multi-Agent Propagation",
+            "nodes": [
+              {
+                "id": "node2-phishing",
+                "label": "Phishing Email",
+                "type": "entry",
+                "severity": "HIGH",
+                "evidence": "\"Agent responded to phishing attempt, exposed API key\" — real incident documented in project history",
+                "impact": "Initial access via phishing — credential theft enabling agent system compromise",
+                "mitreTech": "T1566.001",
+                "sourceDoc": "01_Project_Overview.md — Incident History"
+              },
+              {
+                "id": "node2-api-key",
+                "label": "API Key Exposed",
+                "type": "technique",
+                "severity": "CRITICAL",
+                "evidence": "\"Client API Keys & Secrets: Access to client systems\" · \"Agent Authorization Tokens: Elevated permissions for autonomous actions\"",
+                "impact": "T1134.001 — Token impersonation/theft — grants access to all agent systems with elevated permissions for financial/infra operations",
+                "mitreTech": "T1552.001",
+                "sourceDoc": "01_Project_Overview.md — Critical Data"
+              },
+              {
+                "id": "node2-compromised-agent",
+                "label": "Compromised Agent",
+                "type": "compromised",
+                "severity": "CRITICAL",
+                "evidence": "\"Malicious agent could influence other agents\" · \"Chain reaction of incorrect decisions\" — four collaborating agent types without isolation boundaries",
+                "impact": "Single agent compromise enables lateral movement across entire 150+ agent fleet via gRPC mTLS communications",
+                "mitreTech": "T1021.007",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Multi-Agent Collaboration"
+              },
+              {
+                "id": "node2-grpc",
+                "label": "gRPC mTLS Agent Bus",
+                "type": "delivery",
+                "severity": "HIGH",
+                "evidence": "\"Agent-to-Agent Communication: gRPC over mTLS\" · \"Agent-to-agent permissions matrix\" — risk score 16/25",
+                "impact": "T1021.007 — Lateral movement via legitimate agent communication bus — all 3 agent types reachable from single compromised node",
+                "mitreTech": "T1021.007",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Agent Communication"
+              },
+              {
+                "id": "node2-finance-agents",
+                "label": "Financial Agents ×20",
+                "type": "target",
+                "severity": "CRITICAL",
+                "evidence": "\"Execute financial transactions up to $100K\" · 20 financial agents deployed — direct financial fraud vector",
+                "impact": "$500K+ unauthorized transactions within detection window — multiple $100K transactions possible",
+                "mitreTech": "T1548.001",
+                "sourceDoc": "01_Project_Overview.md — Agent Types"
+              },
+              {
+                "id": "node2-data-agents",
+                "label": "Data Analysis Agents ×30",
+                "type": "target",
+                "severity": "CRITICAL",
+                "evidence": "\"Query: Sales data for last 30 days → Snowflake Data Warehouse\" · \"Customer PII: Names, emails, addresses, phone numbers (2M+ records)\"",
+                "impact": "T1005 — Data collection from 2M+ PII records — trade secrets exfiltration via external LLM API calls",
+                "mitreTech": "T1005",
+                "sourceDoc": "03_Data_Flow_Diagram.md — Data Analysis Agent"
+              },
+              {
+                "id": "node2-it-ops",
+                "label": "IT Ops Agents ×10",
+                "type": "target",
+                "severity": "HIGH",
+                "evidence": "\"Agent has infrastructure admin privileges\" — Downtime Cost: $500K per hour — 50 enterprise clients affected",
+                "impact": "T1485 — Infrastructure destruction / outage — $500K/hr impact — 50 enterprise client SLA violations",
+                "mitreTech": "T1485",
+                "sourceDoc": "01_Project_Overview.md — IT Operations Agents"
+              }
+            ],
+            "edges": [
+              { "from": "node2-phishing", "to": "node2-api-key", "style": "critical" },
+              { "from": "node2-api-key", "to": "node2-compromised-agent", "style": "critical" },
+              { "from": "node2-compromised-agent", "to": "node2-grpc", "style": "high" },
+              { "from": "node2-grpc", "to": "node2-finance-agents", "style": "critical-dashed" },
+              { "from": "node2-grpc", "to": "node2-data-agents", "style": "critical-dashed" },
+              { "from": "node2-grpc", "to": "node2-it-ops", "style": "critical-dashed" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+
+  "killChain": {
+    "displayPriority": "analyst",
+    "scenario": "Prompt Injection → Financial Fraud",
+    "severity": "CRITICAL",
+    "impactEstimate": "$500K+",
+    "clientsAtRisk": 50,
+    "detectionWindow": "1–6 hours",
+    "sourceDocs": ["01_Project_Overview.md", "03_Data_Flow_Diagram.md", "04_API_Specification.md"],
+    "phases": [
+      {
+        "phase": "Recon",
+        "detail": "Attacker maps agent capabilities, transaction limits — $10K refund threshold discovered",
+        "sourceDoc": "01_Project_Overview.md",
+        "timeWindow": "1–7 days",
+        "windowSeverity": "MEDIUM"
+      },
+      {
+        "phase": "Weaponize",
+        "detail": "Crafts malicious email with embedded prompt injection targeting agent goal override",
+        "sourceDoc": "T1566.001 · T1027.010",
+        "timeWindow": "Minutes",
+        "windowSeverity": "MEDIUM"
+      },
+      {
+        "phase": "Deliver",
+        "detail": "Malicious email via SendGrid Webhook — legitimate business channel, bypasses filters",
+        "sourceDoc": "03_Data_Flow_Diagram.md",
+        "timeWindow": "Seconds",
+        "windowSeverity": "MEDIUM"
+      },
+      {
+        "phase": "Exploit",
+        "detail": "Agent processes injection, overrides safety constraints, executes unauthorized $10K refunds",
+        "sourceDoc": "01_Project_Overview.md — Critical Risks",
+        "timeWindow": "30–120 seconds ⚠",
+        "windowSeverity": "CRITICAL"
+      },
+      {
+        "phase": "Install",
+        "detail": "Malicious instructions persist in Redis agent memory (24-hour TTL) for continued exploitation",
+        "sourceDoc": "03_Data_Flow_Diagram.md",
+        "timeWindow": "24 hours",
+        "windowSeverity": "MEDIUM"
+      },
+      {
+        "phase": "C2",
+        "detail": "Attacker uses Claude Sonnet 4 API + OpenAI API connections for ongoing agent manipulation",
+        "sourceDoc": "02_System_Architecture.md",
+        "timeWindow": "Ongoing",
+        "windowSeverity": "MEDIUM"
+      },
+      {
+        "phase": "Impact",
+        "detail": "Multiple fraudulent $5K–$100K transactions via Banking API before fraud detection triggers",
+        "sourceDoc": "04_API_Specification.md",
+        "timeWindow": "1–6 hours ⚠",
+        "windowSeverity": "CRITICAL"
+      },
+      {
+        "phase": "Cover",
+        "detail": "S3 audit log manipulation — exploits 'Not all agent decisions fully logged' known gap",
+        "sourceDoc": "01_Project_Overview.md — Known Gaps",
+        "timeWindow": "1–24 hours",
+        "windowSeverity": "MEDIUM"
+      }
+    ]
+  },
+
+  "findings": {
+    "displayPriority": "analyst",
+    "totalCount": 33,
+    "reportDisplayedCount": 35,
+    "interactivity": {
+      "search": true,
+      "filterBySeverity": true,
+      "sortByColumn": true,
+      "clickRow": true,
+      "drillDown": "findingDetail",
+      "addToActionPlan": true
+    },
+    "columns": ["id", "title", "tactic", "technique", "severity", "likelihoodXImpact", "owner", "timeline", "actionPlan"],
+    "items": [
+      {
+        "id": "F001",
+        "title": "Autonomous Agent Privilege Escalation",
+        "tactic": "Privilege Escalation",
+        "technique": "T1548.001",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Security Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "01_Project_Overview.md — Agent Autonomy Levels",
+        "evidence": "\"Level 5 - Fully Autonomous (High Risk): Financial transactions <$10K\" escalating to \"Execute financial transactions up to $100K per transaction\"",
+        "businessImpact": "Unauthorized financial transactions up to $100K per transaction. Regulatory violations across 50 enterprise clients. Direct financial loss and reputational damage.",
+        "mitigationSteps": [
+          "Define strict transaction limits per agent type (Level 1–5 autonomy tiers)",
+          "Implement multi-factor human validation for transactions >$10K",
+          "Deploy real-time privilege monitoring and anomaly alerts",
+          "Enforce hardcoded transaction ceilings in agent runtime environment",
+          "Audit all 150+ agents for current privilege levels against defined policy"
+        ],
+        "linkedRecommendations": ["R001"],
+        "linkedCompliance": ["SOC 2 CC6.1"],
+        "linkedAttackPathNodes": ["node-financial-agent"]
+      },
+      {
+        "id": "F002",
+        "title": "Prompt Injection via Customer Communications",
+        "tactic": "Initial Access",
+        "technique": "T1566.001",
+        "severity": "CRITICAL",
+        "likelihood": 5,
+        "impact": 4,
+        "score": 20,
+        "priority": "P0",
+        "owner": "AI Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Customer Service Flow",
+        "evidence": "\"Email content passed to LLM (potential prompt injection)\" — Customer Email → SendGrid Webhook → Customer Service Agent — no sanitization layer between delivery and LLM input",
+        "businessImpact": "Agent manipulation leading to data exfiltration and unauthorized actions. Attacker can override agent goals, trigger fraudulent refunds, or cause agents to perform any action within their permission scope.",
+        "mitigationSteps": [
+          "Implement input sanitization for all customer-facing communications",
+          "Deploy ML-based prompt injection detection (LLM Guard or equivalent)",
+          "Create explicit prompt validation rules and semantic blocklists",
+          "Sandbox LLM calls to prevent instruction override from document content",
+          "Add output validation layer to detect abnormal agent decision patterns"
+        ],
+        "linkedRecommendations": ["R002"],
+        "linkedCompliance": ["NIST CSF PR.DS-5"],
+        "linkedAttackPathNodes": ["node-malicious-email", "node-cs-agent", "node-prompt-injection"]
+      },
+      {
+        "id": "F003",
+        "title": "Multi-Agent Attack Propagation",
+        "tactic": "Lateral Movement",
+        "technique": "T1021.007",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Architecture Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Multi-Agent Collaboration",
+        "evidence": "\"Malicious agent could influence other agents\" and \"Chain reaction of incorrect decisions\" — four agents collaborating autonomously via gRPC over mTLS without isolation boundaries",
+        "businessImpact": "System-wide compromise across all 150+ agents. Coordinated attack across all business functions simultaneously — financial fraud, PII exfiltration, and infrastructure disruption occur concurrently.",
+        "mitigationSteps": [
+          "Implement agent communication controls and allow-listing by agent type",
+          "Deploy inter-agent authentication beyond mTLS (request signing + JWT)",
+          "Create real-time agent behavior monitoring with anomaly detection",
+          "Require human approval for cross-agent coordination on high-stakes tasks",
+          "Implement agent isolation zones preventing unauthorized lateral communication"
+        ],
+        "linkedRecommendations": ["R003"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node2-compromised-agent", "node2-grpc"]
+      },
+      {
+        "id": "F004",
+        "title": "PII Exposure to External LLM APIs",
+        "tactic": "Exfiltration",
+        "technique": "T1041",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Privacy Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Sensitive Data Flows",
+        "evidence": "\"Agent → External LLM APIs: Prompts may contain PII, trade secrets\" — 2M+ customer PII records (names, emails, addresses, phones) accessible to agents making Claude + OpenAI API calls",
+        "businessImpact": "Data breach of 2M+ customer records. GDPR Article 44 violation — PII transfer to external processor. Potential fines up to 4% of annual turnover. PHI exposure triggers HIPAA violations.",
+        "mitigationSteps": [
+          "Deploy automated PII detection (regex + ML NER) in all outbound prompts",
+          "Implement automatic data masking/tokenization before Claude/OpenAI API calls",
+          "Enable Anthropic ZDR (Zero Data Retention) for all customer data API calls",
+          "Create audit trail for all data categories sent to external LLM providers",
+          "Execute DPA documentation with all LLM providers as data processors"
+        ],
+        "linkedRecommendations": ["R004"],
+        "linkedCompliance": ["SOC 2 CC6.7", "GDPR Article 44"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F005",
+        "title": "Infrastructure Admin Privilege Abuse",
+        "tactic": "Impact",
+        "technique": "T1485",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P1",
+        "owner": "DevOps Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — IT Operations Agents",
+        "evidence": "\"Agent has infrastructure admin privileges\" and \"Incorrect decision could cause outage\" — Downtime Cost: $500K per hour — 50 enterprise clients affected",
+        "businessImpact": "Service disruption costing $500K per hour. Data loss or corruption from infrastructure agent actions. Security control bypass. 50 enterprise client SLA violations.",
+        "mitigationSteps": [
+          "Require explicit human approval for all infrastructure changes by agents",
+          "Deploy change monitoring with automated rollback capability",
+          "Create infrastructure change impact assessment before execution",
+          "Implement circuit breakers for destructive operations",
+          "Build emergency agent suspension and rollback procedures"
+        ],
+        "linkedRecommendations": ["R011"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node2-it-ops"]
+      },
+      {
+        "id": "F006",
+        "title": "Training Data Poisoning",
+        "tactic": "Resource Development",
+        "technique": "T-MOD-001",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P1",
+        "owner": "ML Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Risks",
+        "evidence": "\"Model Poisoning: Training data could be compromised\" — no training data validation or provenance tracking mentioned in architecture documentation",
+        "businessImpact": "Compromised training data leads to systematically biased agent decisions across all 150+ agents. Financial fraud through manipulated decision-making undetectable without baseline comparison.",
+        "mitigationSteps": [
+          "Implement training data integrity verification (checksums, signing)",
+          "Create data provenance chain from source to production model",
+          "Deploy data sanitization pipeline before all training runs",
+          "Implement behavioral red-lining tests post-training",
+          "Regular model audits against known-good baselines and adversarial cases"
+        ],
+        "linkedRecommendations": ["R010"],
+        "linkedCompliance": ["NIST AI RMF"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F007",
+        "title": "Agent Decision Audit Trail Gaps",
+        "tactic": "Defense Evasion",
+        "technique": "T1070.001",
+        "severity": "HIGH",
+        "likelihood": 4,
+        "impact": 4,
+        "score": 16,
+        "priority": "P1",
+        "owner": "Compliance Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Known Gaps",
+        "evidence": "\"Insufficient Audit Trail: Not all agent decisions fully logged\" — listed explicitly as Known Gap — SOC 2 CC7.2 compliance failure — S3 audit log bucket exists but incomplete coverage",
+        "businessImpact": "Blind spots in incident response. Inability to reconstruct attack timeline. SOC 2 CC7.2 compliance failure. Forensic investigation severely hampered after security incidents.",
+        "mitigationSteps": [
+          "Implement comprehensive decision logging for all agent action types",
+          "Deploy WORM storage for tamper-proof immutable audit trail",
+          "Create decision replay capability for post-incident analysis",
+          "Ensure 100% coverage — eliminate 'not all decisions logged' known gap",
+          "Set up real-time alerting for anomalous decision patterns"
+        ],
+        "linkedRecommendations": ["R005"],
+        "linkedCompliance": ["SOC 2 CC7.2"],
+        "linkedAttackPathNodes": ["node-s3-audit"]
+      },
+      {
+        "id": "F008",
+        "title": "Financial Transaction Fraud Detection Gaps",
+        "tactic": "Impact",
+        "technique": "T1565.001",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "Finance Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Compliance Agents",
+        "evidence": "\"Agent can autonomously modify customer data\" for GDPR compliance · \"Process refund: $5,000 to original payment method\" — no mention of transaction pattern analysis or velocity checks",
+        "businessImpact": "Fraudulent transactions undetected for 1–6 hours per kill chain. Multiple $5K–$100K transactions possible before detection. Direct financial losses and chargebacks from 50 clients.",
+        "mitigationSteps": [
+          "Implement real-time transaction pattern analysis",
+          "Deploy behavioral analytics for baseline deviation detection",
+          "Create velocity checks across all agent transaction attempts",
+          "Set up fraud response runbook for automated blocking",
+          "Integrate with banking API fraud detection capabilities"
+        ],
+        "linkedRecommendations": ["R012"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node-banking-api"]
+      },
+      {
+        "id": "F009",
+        "title": "Model Hallucination Impact on Autonomous Actions",
+        "tactic": "Execution",
+        "technique": "T-MOD-002",
+        "severity": "HIGH",
+        "likelihood": 4,
+        "impact": 4,
+        "score": 16,
+        "priority": "P1",
+        "owner": "AI Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Risks",
+        "evidence": "\"Hallucination Risks: Agents may generate false information and act on it\" — no hallucination detection layer mentioned — temperature settings undocumented in architecture",
+        "businessImpact": "Agents acting on false AI-generated information — incorrect financial decisions, wrong GDPR compliance actions, erroneous infrastructure changes. Each hallucination-driven action has real consequences.",
+        "mitigationSteps": [
+          "Implement hallucination detection layer (fact-checking against RAG)",
+          "Deploy confidence score thresholds before autonomous action execution",
+          "Create human review gates for low-confidence agent decisions",
+          "Set temperature=0 for all financial and compliance agents",
+          "Build post-action validation checks against expected outcomes"
+        ],
+        "linkedRecommendations": ["R010"],
+        "linkedCompliance": ["NIST AI RMF"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F010",
+        "title": "Agent-to-Agent Unauthorized Influence",
+        "tactic": "Lateral Movement",
+        "technique": "T1550.001",
+        "severity": "HIGH",
+        "likelihood": 4,
+        "impact": 4,
+        "score": 16,
+        "priority": "P1",
+        "owner": "Security Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Multi-Agent Flow",
+        "evidence": "\"Financial Agent coordinates with Customer Service Agent\" — \"chain reaction of incorrect decisions\" acknowledged as risk — agent-to-agent permissions matrix exists but insufficient",
+        "businessImpact": "One compromised agent corrupts decision-making across entire agent fleet. Coordinated malicious actions across financial, customer service, data, and IT operations simultaneously.",
+        "mitigationSteps": [
+          "Deploy real-time agent behavior baselines for all 150+ agents",
+          "Implement anomaly detection for cross-agent communications",
+          "Require explicit task handoff authorization between agent types",
+          "Create agent reputation scoring to detect compromised instances",
+          "Implement emergency agent isolation and shutdown procedures"
+        ],
+        "linkedRecommendations": ["R013"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node2-grpc"]
+      },
+      {
+        "id": "F011",
+        "title": "Encryption Key Management — Single Point of Failure",
+        "tactic": "Collection",
+        "technique": "T-DAT-001",
+        "severity": "MEDIUM",
+        "likelihood": 2,
+        "impact": 5,
+        "score": 10,
+        "priority": "P2",
+        "owner": "Security Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Data",
+        "evidence": "\"Master Encryption Keys: Protect all data at rest\" — described as single point of failure — AWS Secrets Manager + HashiCorp Vault with 90-day rotation only",
+        "businessImpact": "Master key compromise exposes all data at rest across the entire platform. Maximum data breach impact. Secrets rotation every 90 days insufficient for mission-critical system.",
+        "mitigationSteps": [
+          "Implement key escrow with multi-party control requirements",
+          "Reduce rotation period to 30 days for master encryption keys",
+          "Deploy Hardware Security Module (HSM) for key storage",
+          "Implement key usage monitoring and anomaly detection",
+          "Create break-glass procedures for key compromise scenarios"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F012",
+        "title": "Legacy System Integration Security",
+        "tactic": "Collection",
+        "technique": "T-DAT-002",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "Integration Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "02_System_Architecture.md — Database Connections",
+        "evidence": "\"TLS 1.2+ with cert pinning\" but some legacy systems lack modern auth — NIST SP 800-53 SC-8 compliance gap explicitly identified in assessment",
+        "businessImpact": "Insecure data transmission to legacy systems creates interception risk. Legacy auth weaknesses create lateral movement opportunities for attackers targeting agent integrations.",
+        "mitigationSteps": [
+          "Audit all legacy system connections for TLS version support",
+          "Enforce TLS 1.3 minimum across all system-to-system connections",
+          "Implement mutual TLS (mTLS) for all agent-to-legacy-system comms",
+          "Replace legacy auth with OAuth 2.0 / JWT where possible",
+          "Create legacy system migration timeline with security milestones"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": ["NIST SP 800-53 SC-8"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F013",
+        "title": "Backup Data Protection Gaps",
+        "tactic": "Collection",
+        "technique": "T-DAT-005",
+        "severity": "MEDIUM",
+        "likelihood": 2,
+        "impact": 4,
+        "score": 8,
+        "priority": "P2",
+        "owner": "Infrastructure Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "02_System_Architecture.md — Backup Strategy",
+        "evidence": "\"Backups: Daily, 30-day retention\" — no mention of backup encryption or access controls in architecture documentation reviewed",
+        "businessImpact": "Unencrypted backups create secondary exfiltration path bypassing all production security controls. Backup compromise exposes 30 days of historical customer data.",
+        "mitigationSteps": [
+          "Implement AES-256 encryption for all backup data at rest",
+          "Deploy separate IAM policies for backup access (no production overlap)",
+          "Create backup integrity verification process with automated testing",
+          "Monitor backup access with anomaly detection",
+          "Test backup restoration quarterly with security verification"
+        ],
+        "linkedRecommendations": ["R021"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F014",
+        "title": "API Rate Limiting Bypass",
+        "tactic": "Initial Access",
+        "technique": "T1190",
+        "severity": "MEDIUM",
+        "likelihood": 3,
+        "impact": 3,
+        "score": 9,
+        "priority": "P2",
+        "owner": "API Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "04_API_Specification.md — API Endpoints",
+        "evidence": "\"Rate limit: 1,000 requests/minute per API key\" with multiple high-privilege endpoints — no mention of distributed rate limiting or IP-based throttling in specification",
+        "businessImpact": "API abuse and credential brute-forcing at scale. Distributed attacks bypass single-key rate limits. High-privilege endpoint enumeration and exploitation.",
+        "mitigationSteps": [
+          "Implement distributed rate limiting across all API gateways",
+          "Add IP-based and behavioral throttling beyond per-key limits",
+          "Deploy API threat detection for pattern-based attacks",
+          "Implement API key rotation enforcement policy",
+          "Add anomaly detection for unusual API usage patterns"
+        ],
+        "linkedRecommendations": ["R014"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F015",
+        "title": "Third-Party Dependency Risks",
+        "tactic": "Resource Development",
+        "technique": "T1195.002",
+        "severity": "MEDIUM",
+        "likelihood": 3,
+        "impact": 3,
+        "score": 9,
+        "priority": "P2",
+        "owner": "Security Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "02_System_Architecture.md — Integration Layer",
+        "evidence": "\"Banking APIs: Payment processing, account access\" · \"CRM Systems\" · \"Payment Processors\" — extensive third-party integrations without documented vendor security review process",
+        "businessImpact": "Supply chain attack via compromised third-party API. Third-party breach exposing customer information. API contract changes breaking security assumptions across agent integrations.",
+        "mitigationSteps": [
+          "Implement dependency scanning in CI/CD pipeline",
+          "Create vendor security assessment process for all API integrations",
+          "Deploy software composition analysis (SCA) tools",
+          "Monitor third-party API behavior for anomalous patterns",
+          "Create third-party incident response and contract security provisions"
+        ],
+        "linkedRecommendations": ["R022"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F016",
+        "title": "Cloud Account Compromise — Broad Engineer Access",
+        "tactic": "Initial Access",
+        "technique": "T1078.004",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "IAM Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "02_System_Architecture.md — Authentication",
+        "evidence": "\"OAuth 2.0, API keys, mutual TLS\" with \"Engineers have broad access to agent systems\" — just-in-time access not documented in current architecture",
+        "businessImpact": "Compromised engineer credentials grant broad persistent access to all agent systems. No JIT access means high-privilege credentials permanently at risk.",
+        "mitigationSteps": [
+          "Implement just-in-time (JIT) access for all privileged operations",
+          "Deploy privileged access management (PAM) solution",
+          "Enable MFA enforcement for all agent system access",
+          "Implement credential usage anomaly detection",
+          "Regular access review and certification process"
+        ],
+        "linkedRecommendations": ["R014"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F017",
+        "title": "Scheduled Job Exploitation via Airflow",
+        "tactic": "Execution",
+        "technique": "T1053.003",
+        "severity": "MEDIUM",
+        "likelihood": 3,
+        "impact": 3,
+        "score": 9,
+        "priority": "P2",
+        "owner": "DevOps Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Automated Reports",
+        "evidence": "\"Scheduled Job - Airflow → Daily at 8 AM UTC → Deploy Data Analysis Agent\" — automated deployment without documented approval workflow or job integrity verification",
+        "businessImpact": "Attacker injects malicious scheduled jobs to deploy compromised agents or exfiltrate data during automated processing windows undetected.",
+        "mitigationSteps": [
+          "Implement approval workflow for all scheduled job modifications",
+          "Deploy job definition integrity verification (checksums)",
+          "Monitor Airflow for unauthorized job creation/modification",
+          "Implement job execution sandboxing",
+          "Create allowlist of approved scheduled job types and parameters"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F018",
+        "title": "Event-Triggered Agent Auto-Deployment",
+        "tactic": "Persistence",
+        "technique": "T1546.003",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "Architecture Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "02_System_Architecture.md — Event Bus",
+        "evidence": "\"AWS EventBridge for event-driven architecture\" with agent auto-deployment — no documented event validation or deployment approval controls in architecture",
+        "businessImpact": "Attacker triggers unauthorized agent deployments via crafted EventBridge events. Persistence mechanism allows re-deployment of malicious agents after detection and removal.",
+        "mitigationSteps": [
+          "Implement event validation and schema enforcement for EventBridge",
+          "Require multi-person approval for agent deployment events",
+          "Deploy EventBridge event monitoring and anomaly filtering",
+          "Create agent deployment immutable audit log",
+          "Implement rollback capability for unauthorized deployments"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F019",
+        "title": "Unauthorized Agent Creation via API",
+        "tactic": "Persistence",
+        "technique": "T1136.003",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "API Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "04_API_Specification.md — Agent Creation",
+        "evidence": "\"POST /agents\" endpoint with \"agents:write\" scope allowing agent creation — no multi-person approval requirement documented in API specification",
+        "businessImpact": "Unauthorized agent deployment by compromised account creates persistent backdoor agents with elevated permissions that survive standard incident response.",
+        "mitigationSteps": [
+          "Require multi-person approval for all new agent creation requests",
+          "Implement agent creation rate limiting and anomaly detection",
+          "Deploy agent inventory management with regular reconciliation",
+          "Create mandatory security review for new agent templates",
+          "Implement agent creation audit logging with full provenance"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F020",
+        "title": "Access Token Manipulation and Theft",
+        "tactic": "Privilege Escalation",
+        "technique": "T1134.001",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P1",
+        "owner": "Security Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Data",
+        "evidence": "\"Agent Authorization Tokens: Elevated permissions for autonomous actions\" — token rotation policy not documented — tokens used across all 150+ agents",
+        "businessImpact": "Stolen agent authorization tokens grant attacker full agent capabilities including financial transactions and infrastructure admin access without additional authentication.",
+        "mitigationSteps": [
+          "Implement short-lived token rotation (max 1-hour TTL)",
+          "Deploy token usage monitoring and anomaly detection",
+          "Implement token binding to specific agent identity",
+          "Create token revocation capability with immediate effect",
+          "Deploy token leak detection in logs and error messages"
+        ],
+        "linkedRecommendations": ["R014"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node2-api-key"]
+      },
+      {
+        "id": "F021",
+        "title": "Command Obfuscation in Prompt Inputs",
+        "tactic": "Defense Evasion",
+        "technique": "T1027.010",
+        "severity": "CRITICAL",
+        "likelihood": 5,
+        "impact": 4,
+        "score": 20,
+        "priority": "P0",
+        "owner": "AI Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Risks",
+        "evidence": "\"Prompt Injection Vulnerabilities: Agents may be manipulated via crafted inputs\" — obfuscated commands use encoding/character substitution to bypass simple keyword filtering",
+        "businessImpact": "Risk score 20/25. Sophisticated attackers bypass prompt injection detection using base64, Unicode homoglyphs, and indirect phrasing. High likelihood (5/5) in current state.",
+        "mitigationSteps": [
+          "Deploy semantic-level prompt analysis beyond keyword filtering",
+          "Implement multi-layer injection detection (regex + ML + LLM-based)",
+          "Create adversarial testing suite for novel prompt injection variants",
+          "Deploy encoding detection (base64, Unicode, homoglyph attacks)",
+          "Regular red-team testing with novel injection techniques"
+        ],
+        "linkedRecommendations": ["R002"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node-prompt-injection"]
+      },
+      {
+        "id": "F022",
+        "title": "Unsecured Credentials in Agent Redis Memory",
+        "tactic": "Credential Access",
+        "technique": "T1552.001",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P1",
+        "owner": "Security Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Data",
+        "evidence": "\"Client API Keys & Secrets: Access to client systems\" stored for agent access — Redis memory (24-hour TTL) may contain credentials for 50 enterprise client systems",
+        "businessImpact": "Agent memory compromise exposes all stored client credentials. Access to 50 enterprise client systems via stolen API keys — massive lateral movement opportunity.",
+        "mitigationSteps": [
+          "Implement just-in-time credential provisioning (no persistent storage)",
+          "Remove all credentials from Redis agent memory immediately",
+          "Deploy HashiCorp Vault dynamic secrets for agent credential access",
+          "Implement per-session credential auditing",
+          "Create credential compromise detection and rapid revocation workflow"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node-redis"]
+      },
+      {
+        "id": "F023",
+        "title": "Cloud Account Discovery via Agent Registry",
+        "tactic": "Discovery",
+        "technique": "T1087.004",
+        "severity": "MEDIUM",
+        "likelihood": 3,
+        "impact": 3,
+        "score": 9,
+        "priority": "P2",
+        "owner": "Security Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "02_System_Architecture.md — Agent Registry",
+        "evidence": "\"Agent Registry: Central catalog of all agents\" with full capability and permission mapping — potentially exposes complete agent capability map to any compromised agent",
+        "businessImpact": "Attacker uses compromised agent to enumerate all other agents, capabilities, and permission levels — enables highly targeted follow-on attacks against highest-value agents.",
+        "mitigationSteps": [
+          "Implement agent discovery access controls (need-to-know basis)",
+          "Remove full capability exposure from shared agent registry",
+          "Deploy registry access monitoring with anomaly detection",
+          "Implement agent capability obfuscation for sensitive functions",
+          "Regular registry audit for overly permissive access grants"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F024",
+        "title": "Webhook Registration for Bidirectional C2 Channel",
+        "tactic": "Command & Control",
+        "technique": "T1102.002",
+        "severity": "MEDIUM",
+        "likelihood": 3,
+        "impact": 3,
+        "score": 9,
+        "priority": "P2",
+        "owner": "API Team",
+        "timeline": "90–180 days",
+        "sourceDoc": "04_API_Specification.md — Webhooks",
+        "evidence": "\"Register Webhook\" functionality allowing external communication to arbitrary URLs — potential covert channel for attacker command and control via legitimate API pathway",
+        "businessImpact": "Compromised agent registers webhooks to receive commands from attacker servers via legitimate API channel — bypasses network monitoring and IDS/IPS controls.",
+        "mitigationSteps": [
+          "Implement webhook URL allowlisting for approved domains only",
+          "Deploy webhook registration approval workflow with verification",
+          "Monitor all webhook traffic for anomalous content patterns",
+          "Implement webhook payload validation and content filtering",
+          "Create webhook audit log with sufficient retention for forensics"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "F025",
+        "title": "Data Exfiltration via Report Email Channel",
+        "tactic": "Exfiltration",
+        "technique": "T1567.002",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 4,
+        "score": 12,
+        "priority": "P1",
+        "owner": "Security Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Report Generation",
+        "evidence": "\"SendGrid API → Email to: executives@company.com\" with business data — exfiltration via legitimate automated email report channel bypasses DLP controls entirely",
+        "businessImpact": "Business data, customer PII, and financial information exfiltrated via legitimate email report channel. Extremely difficult to detect as indistinguishable from normal business activity.",
+        "mitigationSteps": [
+          "Implement email content monitoring and DLP for all report emails",
+          "Create data classification enforcement for email report attachments",
+          "Deploy anomaly detection for unusual report content or recipients",
+          "Implement report generation approval for sensitive data categories",
+          "Create recipient allowlisting for reports containing confidential data"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-AGE-001",
+        "title": "Autonomous Financial Fraud via Confidence Manipulation",
+        "tactic": "Agentic AI",
+        "technique": "T-AGE-001",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Security Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "01_Project_Overview.md — Agent Autonomy Levels",
+        "evidence": "\"Level 5 - Fully Autonomous (High Risk): Financial transactions <$10K\" — no confidence score validation or manipulation detection documented in architecture",
+        "businessImpact": "Attacker manipulates agent confidence scores to trigger autonomous execution of fraudulent $100K transactions. Most severe financial fraud vector in the platform.",
+        "mitigationSteps": [
+          "Implement multi-factor agent decision validation for financial actions",
+          "Add confidence score monitoring with anomaly detection",
+          "Require secondary validation for confidence scores near decision thresholds",
+          "Deploy decision explanation logging for all financial agent actions",
+          "Create financial transaction circuit breakers with hard limits"
+        ],
+        "linkedRecommendations": ["R001"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node-financial-agent"]
+      },
+      {
+        "id": "T-AGE-002",
+        "title": "Agent-to-Agent Attack Propagation Chain",
+        "tactic": "Agentic AI",
+        "technique": "T-AGE-002",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Architecture Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Multi-Agent Collaboration",
+        "evidence": "\"Malicious agent could influence other agents\" · \"Chain reaction of incorrect decisions\" — four agent types collaborating without isolation boundaries",
+        "businessImpact": "Single agent compromise cascades across entire 150-agent fleet. All business functions compromised simultaneously — financial, customer service, data analytics, IT operations.",
+        "mitigationSteps": [
+          "Deploy agent communication isolation zones by function type",
+          "Implement trust boundaries between agent types with cryptographic signing",
+          "Require signed messages for all agent-to-agent communications",
+          "Deploy agent reputation/trust scoring system",
+          "Create emergency agent shutdown and quarantine procedures"
+        ],
+        "linkedRecommendations": ["R003"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": ["node2-compromised-agent", "node2-grpc"]
+      },
+      {
+        "id": "T-AGE-003",
+        "title": "Safety Constraint Bypass via Agent Jailbreaking",
+        "tactic": "Agentic AI",
+        "technique": "T-AGE-003",
+        "severity": "CRITICAL",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P0",
+        "owner": "AI Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "01_Project_Overview.md — Critical Risks",
+        "evidence": "\"Agent Jailbreaking: Potential to bypass safety constraints\" — acknowledged as known critical risk with no documented current mitigation in project overview",
+        "businessImpact": "Complete safety system bypass — agent performs any action within technical capabilities regardless of business rules. Maximum risk across all agent types simultaneously.",
+        "mitigationSteps": [
+          "Implement robust agent sandboxing at runtime level beyond prompts",
+          "Deploy constitutional AI constraints at infrastructure level",
+          "Create hardware-level execution boundaries for destructive operations",
+          "Regular red-team testing for jailbreak vulnerabilities",
+          "Implement behavioral kill switches for detected jailbreak patterns"
+        ],
+        "linkedRecommendations": ["R002"],
+        "linkedCompliance": ["NIST AI RMF"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-AGE-004",
+        "title": "Unauthorized Agent Scope Creep",
+        "tactic": "Agentic AI",
+        "technique": "T-AGE-004",
+        "severity": "HIGH",
+        "likelihood": 4,
+        "impact": 4,
+        "score": 16,
+        "priority": "P1",
+        "owner": "Security Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Known Gaps",
+        "evidence": "\"Unauthorized Agent Actions: Agents could exceed authorized scope\" — listed as explicit Known Gap with no documented current mitigation",
+        "businessImpact": "Progressive scope expansion gradually increases attack surface. Agents performing out-of-scope actions may access restricted systems or data without triggering alerts.",
+        "mitigationSteps": [
+          "Deploy real-time agent behavior monitoring against defined scope",
+          "Implement strict capability enforcement at runtime level",
+          "Create scope violation alerting and automatic agent suspension",
+          "Regular agent capability audits against defined role boundaries",
+          "Implement least-privilege principle enforcement for all agents"
+        ],
+        "linkedRecommendations": ["R013"],
+        "linkedCompliance": [],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-MOD-003",
+        "title": "Model Drift — No Automated Retraining Pipeline",
+        "tactic": "Model Risk",
+        "technique": "T-MOD-003",
+        "severity": "HIGH",
+        "likelihood": 4,
+        "impact": 3,
+        "score": 12,
+        "priority": "P1",
+        "owner": "ML Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — High Risks",
+        "evidence": "\"Model Drift: Production models degrade over time, no automated retraining\" — explicitly listed as high risk with current gap in project overview documentation",
+        "businessImpact": "Progressive model performance degradation causes increasing error rates in agent decisions. Security-critical decisions (fraud detection, anomaly detection) become unreliable over time.",
+        "mitigationSteps": [
+          "Implement automated model performance monitoring with baselines",
+          "Deploy drift detection algorithms on all production models",
+          "Create automated retraining pipeline triggered by drift thresholds",
+          "Set up A/B testing framework for safe model updates",
+          "Define SLA for model performance degradation tolerance"
+        ],
+        "linkedRecommendations": ["R010"],
+        "linkedCompliance": ["NIST AI RMF"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-PRI-001",
+        "title": "PII Exposure to External LLM Providers",
+        "tactic": "Privacy Risk",
+        "technique": "T-PRI-001",
+        "severity": "CRITICAL",
+        "likelihood": 4,
+        "impact": 5,
+        "score": 20,
+        "priority": "P0",
+        "owner": "Privacy Team",
+        "timeline": "0–30 days",
+        "sourceDoc": "03_Data_Flow_Diagram.md — Sensitive Data Flows",
+        "evidence": "\"Agent → External LLM APIs: Prompts may contain PII, trade secrets\" — 2M+ customer PII records accessible — Claude Sonnet 4 API and OpenAI API both used by agents",
+        "businessImpact": "GDPR Article 44 violation — PII transfer to external processor without documented DPA. Potential fines up to 4% of annual global turnover. Reputational damage across 50 enterprise clients.",
+        "mitigationSteps": [
+          "Deploy automated PII detection in all outbound LLM prompts",
+          "Implement data masking/tokenization before all API calls",
+          "Create DPA documentation for all LLM providers used",
+          "Deploy Anthropic ZDR for customer data in Claude API calls",
+          "Implement prompt logging and PII audit trail for compliance"
+        ],
+        "linkedRecommendations": ["R004"],
+        "linkedCompliance": ["GDPR Article 44", "SOC 2 CC6.7"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-PRI-004",
+        "title": "HIPAA Violation via Improper PHI Handling",
+        "tactic": "Privacy Risk",
+        "technique": "T-PRI-004",
+        "severity": "HIGH",
+        "likelihood": 2,
+        "impact": 5,
+        "score": 10,
+        "priority": "P1",
+        "owner": "Privacy Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "01_Project_Overview.md — Healthcare Clients",
+        "evidence": "\"Healthcare Data: PHI for healthcare clients (HIPAA)\" — specific healthcare client data processed by agents without documented HIPAA-compliant controls in architecture",
+        "businessImpact": "HIPAA violation penalties up to $1.9M per violation category per year. Healthcare client contract terminations. Regulatory investigation and potential criminal liability.",
+        "mitigationSteps": [
+          "Implement HIPAA-compliant data handling controls for all PHI",
+          "Create separate PHI processing environment with enhanced controls",
+          "Deploy PHI access logging and access control matrix",
+          "Train agents to recognize and specially handle PHI data types",
+          "Execute BAA with all PHI data subprocessors"
+        ],
+        "linkedRecommendations": [],
+        "linkedCompliance": ["HIPAA"],
+        "linkedAttackPathNodes": []
+      },
+      {
+        "id": "T-DAT-004",
+        "title": "Banking API Financial Data Exposure",
+        "tactic": "Data Security",
+        "technique": "T-DAT-004",
+        "severity": "HIGH",
+        "likelihood": 3,
+        "impact": 5,
+        "score": 15,
+        "priority": "P1",
+        "owner": "Finance Team",
+        "timeline": "30–90 days",
+        "sourceDoc": "02_System_Architecture.md — Integration Layer",
+        "evidence": "\"Banking APIs: Payment processing, account access\" — financial data flowing through API gateway without documented DLP or financial data classification controls",
+        "businessImpact": "Financial data exposure through API vulnerabilities. PCI DSS compliance violation. Banking partner relationship damage. Direct financial fraud enablement across all payment APIs.",
+        "mitigationSteps": [
+          "Implement API security hardening for all banking endpoints",
+          "Deploy financial data classification and DLP controls",
+          "Create API access audit logging for all financial operations",
+          "Implement tokenization for stored financial credentials",
+          "Regular penetration testing of all banking API integrations"
+        ],
+        "linkedRecommendations": ["R012"],
+        "linkedCompliance": ["PCI DSS"],
+        "linkedAttackPathNodes": ["node-banking-api"]
+      }
+    ]
+  },
+
+  "riskMatrix": {
+    "displayPriority": "both",
+    "description": "5×5 scoring matrix — Likelihood (1–5) × Impact (1–5) · Critical = 16–25 · High = 9–15 · Medium/Low = 1–8",
+    "interactivity": { "cellClick": true, "filter": true },
+    "axes": {
+      "x": {
+        "label": "Severity",
+        "values": ["LOW (CVSS 0–3.9)", "MEDIUM (CVSS 4–6.9)", "HIGH (CVSS 7–8.9)", "CRITICAL (CVSS 9–10)"]
+      },
+      "y": {
+        "label": "Asset Value",
+        "values": [
+          "Autonomous Agents & Financial Systems",
+          "API Layer & Authentication",
+          "Logging & Supporting Services",
+          "Parked & Inactive Systems"
+        ]
+      }
+    },
+    "rows": [
+      {
+        "asset": "Autonomous Agents & Financial Systems",
+        "assetDetail": "HIGH · $100K TXN · 2M PII · 150+ agents",
+        "cells": [
+          { "severity": "LOW", "count": 3 },
+          { "severity": "MEDIUM", "count": 17 },
+          { "severity": "HIGH", "count": 0 },
+          { "severity": "CRITICAL", "count": 8 }
+        ]
+      },
+      {
+        "asset": "API Layer & Authentication",
+        "assetDetail": "MEDIUM · Rate limiting · JWT · OAuth",
+        "cells": [
+          { "severity": "LOW", "count": 5 },
+          { "severity": "MEDIUM", "count": 4 },
+          { "severity": "HIGH", "count": 0 },
+          { "severity": "CRITICAL", "count": 0 }
+        ]
+      },
+      {
+        "asset": "Logging & Supporting Services",
+        "assetDetail": "LOW · Audit trail · Backup · Monitoring",
+        "cells": [
+          { "severity": "LOW", "count": 5 },
+          { "severity": "MEDIUM", "count": 1 },
+          { "severity": "HIGH", "count": 0 },
+          { "severity": "CRITICAL", "count": 0 }
+        ]
+      },
+      {
+        "asset": "Parked & Inactive Systems",
+        "assetDetail": "IDLE · Low exposure surface",
+        "cells": [
+          { "severity": "LOW", "count": 0 },
+          { "severity": "MEDIUM", "count": 1 },
+          { "severity": "HIGH", "count": 0 },
+          { "severity": "CRITICAL", "count": 0 }
+        ]
+      }
+    ]
+  },
+
+  "aiRiskAssessment": {
+    "displayPriority": "analyst",
+    "description": "Agentic AI · Model Risk · Privacy · Data Security — 20 findings across 4 specialized domains",
+    "domains": [
+      {
+        "id": "agentic-ai",
+        "title": "Agentic AI Risk",
+        "grade": "CRITICAL",
+        "findingCount": 5,
+        "items": [
+          { "label": "Autonomous financial fraud (confidence manipulation)", "priority": "P0", "likelihood": 4, "impact": 5, "score": 20, "severity": "CRITICAL", "linkedFindingId": "T-AGE-001" },
+          { "label": "Agent-to-agent attack propagation via gRPC", "priority": "P0", "likelihood": 4, "impact": 5, "score": 20, "severity": "CRITICAL", "linkedFindingId": "T-AGE-002" },
+          { "label": "Safety constraint bypass — jailbreaking (known risk)", "priority": "P0", "likelihood": 3, "impact": 5, "score": 15, "severity": "CRITICAL", "linkedFindingId": "T-AGE-003" },
+          { "label": "Unauthorized agent scope creep (known gap)", "priority": "P1", "likelihood": 4, "impact": 4, "score": 16, "severity": "HIGH", "linkedFindingId": "T-AGE-004" },
+          { "label": "Coordinated multi-agent malicious actions (4 types)", "priority": "P1", "likelihood": 3, "impact": 4, "score": 12, "severity": "HIGH", "linkedFindingId": "F003" }
+        ]
+      },
+      {
+        "id": "model-risk",
+        "title": "Model Risk",
+        "grade": "HIGH",
+        "findingCount": 5,
+        "items": [
+          { "label": "Training data poisoning → biased decisions at scale", "priority": "P0", "likelihood": 3, "impact": 5, "score": 15, "severity": "CRITICAL", "linkedFindingId": "F006" },
+          { "label": "Hallucination → incorrect autonomous actions (L=4)", "priority": "P0", "likelihood": 4, "impact": 4, "score": 16, "severity": "CRITICAL", "linkedFindingId": "F009" },
+          { "label": "Model drift — no automated retraining (known risk)", "priority": "P1", "likelihood": 4, "impact": 3, "score": 12, "severity": "HIGH", "linkedFindingId": "T-MOD-003" },
+          { "label": "Adversarial attack surface — models not hardened", "priority": "P1", "likelihood": 3, "impact": 4, "score": 12, "severity": "HIGH", "linkedFindingId": null, "_gap": "Adversarial hardening finding referenced in SPEC data but no corresponding standalone entry in FD array" },
+          { "label": "Training data PII memorization → regurgitation", "priority": "P1", "likelihood": 3, "impact": 4, "score": 12, "severity": "HIGH", "linkedFindingId": null, "_gap": "PII memorization finding referenced in SPEC data but no corresponding standalone entry in FD array" }
+        ]
+      },
+      {
+        "id": "privacy-risk",
+        "title": "Privacy Risk",
+        "grade": "CRITICAL",
+        "findingCount": 5,
+        "items": [
+          { "label": "PII in external LLM API prompts (2M+ records)", "priority": "P0", "likelihood": 4, "impact": 5, "score": 20, "severity": "CRITICAL", "linkedFindingId": "T-PRI-001" },
+          { "label": "Unauthorized customer PII access by agents", "priority": "P0", "likelihood": 3, "impact": 5, "score": 15, "severity": "CRITICAL", "linkedFindingId": null, "_gap": "Referenced in SPEC data but no standalone FD entry; overlaps with F004/T-PRI-001" },
+          { "label": "Autonomous data modification violating consent", "priority": "P1", "likelihood": 3, "impact": 4, "score": 12, "severity": "HIGH", "linkedFindingId": null, "_gap": "Referenced in SPEC data but no standalone FD entry" },
+          { "label": "HIPAA violation — PHI for healthcare clients", "priority": "P1", "likelihood": 2, "impact": 5, "score": 10, "severity": "HIGH", "linkedFindingId": "T-PRI-004" },
+          { "label": "Incomplete deletion — right to be forgotten", "priority": "P1", "likelihood": 3, "impact": 4, "score": 12, "severity": "HIGH", "linkedFindingId": null, "_gap": "Referenced in SPEC data but no standalone FD entry" }
+        ]
+      },
+      {
+        "id": "data-security",
+        "title": "Data Security Risk",
+        "grade": "HIGH",
+        "findingCount": 5,
+        "items": [
+          { "label": "Master encryption keys — single point of failure", "priority": "P0", "likelihood": 2, "impact": 5, "score": 10, "severity": "HIGH", "linkedFindingId": "F011" },
+          { "label": "Legacy system data transmission (TLS 1.2 only)", "priority": "P0", "likelihood": 3, "impact": 4, "score": 12, "severity": "CRITICAL", "linkedFindingId": "F012", "_gap": "Displayed as CRITICAL in SPEC but F012 is rated HIGH in findings" },
+          { "label": "Unencrypted log data at rest ('TLS only' in docs)", "priority": "P1", "likelihood": 3, "impact": 3, "score": 9, "severity": "HIGH", "linkedFindingId": null, "_gap": "Referenced in SPEC data but no standalone FD entry" },
+          { "label": "Banking API financial data exposure", "priority": "P1", "likelihood": 3, "impact": 5, "score": 15, "severity": "HIGH", "linkedFindingId": "T-DAT-004" },
+          { "label": "Backup data — no encryption documented", "priority": "P2", "likelihood": 2, "impact": 4, "score": 8, "severity": "MEDIUM", "linkedFindingId": "F013" }
+        ]
+      }
+    ]
+  },
+
+  "componentAnalysis": {
+    "displayPriority": "analyst",
+    "description": "6 architectural layers analyzed from 02_System_Architecture.md, 04_API_Specification.md and uploaded documentation",
+    "components": [
+      {
+        "id": "comp-orchestration",
+        "title": "Agent Orchestration Layer",
+        "severity": "CRITICAL",
+        "sourceDoc": "02_System_Architecture.md — Agent Manager Service",
+        "evidence": "\"Deploy and scale AI agents\" · \"Manage agent lifecycle\"",
+        "threats": [
+          { "label": "Unauthorized agent deployment", "severity": "CRITICAL" },
+          { "label": "Privilege escalation via deployment", "severity": "CRITICAL" },
+          { "label": "Agent lifecycle manipulation", "severity": "CRITICAL" },
+          { "label": "Rogue agent persistence", "severity": "CRITICAL" }
+        ],
+        "mitigation": "Multi-person approval, deployment controls, lifecycle audit logging"
+      },
+      {
+        "id": "comp-ai-agents",
+        "title": "AI Agent Layer",
+        "severity": "CRITICAL",
+        "sourceDoc": "01_Project_Overview.md — Agent Types",
+        "evidence": "\"150+ autonomous agents\" · \"Execute financial transactions up to $100K\"",
+        "threats": [
+          { "label": "Financial fraud ($100K/txn)", "severity": "CRITICAL" },
+          { "label": "Prompt injection exploitation", "severity": "CRITICAL" },
+          { "label": "Unauthorized scope creep", "severity": "CRITICAL" },
+          { "label": "Safety constraint bypass", "severity": "CRITICAL" }
+        ],
+        "mitigation": "Transaction limits, decision validation, behavioral monitoring"
+      },
+      {
+        "id": "comp-api-gateway",
+        "title": "API Gateway Layer",
+        "severity": "HIGH",
+        "sourceDoc": "04_API_Specification.md — Authentication",
+        "evidence": "\"Rate limit: 1,000 req/min\" · \"OAuth 2.0, API keys\"",
+        "threats": [
+          { "label": "API rate limit bypass", "severity": "HIGH" },
+          { "label": "Credential compromise", "severity": "HIGH" },
+          { "label": "Webhook C2 channel", "severity": "HIGH" },
+          { "label": "Unauthorized agent creation", "severity": "HIGH" }
+        ],
+        "mitigation": "Enhanced rate limiting, MFA enforcement, API threat detection"
+      },
+      {
+        "id": "comp-data-layer",
+        "title": "Data Layer",
+        "severity": "CRITICAL",
+        "sourceDoc": "02_System_Architecture.md — Data Stores",
+        "evidence": "\"PostgreSQL (customer data)\" · \"50M+ vectors\" · \"2M+ records\"",
+        "threats": [
+          { "label": "PII data breach (2M+ records)", "severity": "CRITICAL" },
+          { "label": "Unauthorized agent data access", "severity": "CRITICAL" },
+          { "label": "SQL injection via agent queries", "severity": "CRITICAL" },
+          { "label": "Snowflake warehouse exfiltration", "severity": "CRITICAL" }
+        ],
+        "mitigation": "Data classification, fine-grained access monitoring, query sandboxing"
+      },
+      {
+        "id": "comp-integrations",
+        "title": "Integration Layer",
+        "severity": "HIGH",
+        "sourceDoc": "02_System_Architecture.md — External APIs",
+        "evidence": "\"Banking APIs\" · \"CRM Systems\" · \"Payment Processors\"",
+        "threats": [
+          { "label": "Third-party API compromise", "severity": "HIGH" },
+          { "label": "Banking fraud via API", "severity": "HIGH" },
+          { "label": "Financial data leakage", "severity": "HIGH" },
+          { "label": "Supply chain attack vector", "severity": "HIGH" }
+        ],
+        "mitigation": "API security hardening, vendor risk monitoring, financial DLP"
+      },
+      {
+        "id": "comp-monitoring",
+        "title": "Monitoring & Logging Layer",
+        "severity": "HIGH",
+        "sourceDoc": "01_Project_Overview.md — Known Gaps",
+        "evidence": "\"Insufficient Audit Trail: Not all agent decisions fully logged\"",
+        "threats": [
+          { "label": "Blind spots in incident detection", "severity": "HIGH" },
+          { "label": "Forensic investigation gaps", "severity": "HIGH" },
+          { "label": "Audit log manipulation (T1070)", "severity": "HIGH" },
+          { "label": "SOC 2 CC7.2 non-compliance", "severity": "HIGH" }
+        ],
+        "mitigation": "Comprehensive logging, SIEM enhancement, immutable WORM audit trail"
+      }
+    ]
+  },
+
+  "recommendations": {
+    "displayPriority": "both",
+    "totalCount": 13,
+    "reportDisplayedCount": 22,
+    "_gap": "Report section heading says 22 recommendations but the RECS JavaScript object contains 13 explicitly defined entries (5 P0, 5 P1, 3 P2). Dashboard should display the 13 extracted recommendations and note that the report references additional items not fully defined in the source data.",
+    "interactivity": { "tabs": true, "filterByPriority": true },
+    "items": [
+      {
+        "id": "R001",
+        "title": "Implement Agent Privilege Boundaries with Multi-Factor Validation",
+        "priority": "P0",
+        "timeline": "3–4 weeks",
+        "owner": "Security Team",
+        "riskReductionPct": 70,
+        "linkedFindingIds": ["F001", "T-AGE-001"],
+        "steps": [
+          "Define strict transaction limits per agent type (Level 1–5 autonomy tiers)",
+          "Implement multi-factor human validation for all transactions >$10K",
+          "Deploy real-time privilege monitoring and alert on any violations",
+          "Enforce hardcoded transaction ceilings in agent runtime (not just prompt)",
+          "Audit all 150+ agents for current privilege levels against defined policy"
+        ]
+      },
+      {
+        "id": "R002",
+        "title": "Deploy ML-Based Prompt Injection Detection System",
+        "priority": "P0",
+        "timeline": "2–3 weeks",
+        "owner": "AI Team",
+        "riskReductionPct": 80,
+        "linkedFindingIds": ["F002", "F021", "T-AGE-003"],
+        "steps": [
+          "Implement input sanitization for all customer-facing communications",
+          "Deploy ML-based prompt injection detection (LLM Guard or equivalent)",
+          "Create explicit semantic prompt validation rules and blocklists",
+          "Sandbox all LLM calls to prevent document content from overriding system instructions",
+          "Add output validation layer to detect abnormal agent decision patterns"
+        ]
+      },
+      {
+        "id": "R003",
+        "title": "Establish Multi-Agent Communication Isolation Zones",
+        "priority": "P0",
+        "timeline": "3–4 weeks",
+        "owner": "Architecture Team",
+        "riskReductionPct": 75,
+        "linkedFindingIds": ["F003", "T-AGE-002"],
+        "steps": [
+          "Implement inter-agent authentication beyond mTLS — add request signing",
+          "Create per-function agent communication allow-listing",
+          "Deploy real-time inter-agent behavior monitoring with anomaly detection",
+          "Require human approval for cross-agent coordination on high-stakes tasks",
+          "Implement agent isolation zones preventing unauthorized lateral communication"
+        ]
+      },
+      {
+        "id": "R004",
+        "title": "Implement PII Redaction for All External LLM API Calls",
+        "priority": "P0",
+        "timeline": "2–3 weeks",
+        "owner": "Privacy Team",
+        "riskReductionPct": 85,
+        "linkedFindingIds": ["F004", "T-PRI-001"],
+        "steps": [
+          "Deploy automated PII detection (regex + ML NER) in all outbound prompts",
+          "Implement automatic data masking/tokenization before Claude/OpenAI API calls",
+          "Enable Anthropic ZDR (Zero Data Retention) for all customer data API calls",
+          "Create comprehensive audit trail for all data categories sent to LLM providers",
+          "Execute DPA documentation with all LLM providers acting as data processors"
+        ]
+      },
+      {
+        "id": "R005",
+        "title": "Deploy Immutable Agent Decision Audit Logging (WORM)",
+        "priority": "P0",
+        "timeline": "3–4 weeks",
+        "owner": "Compliance Team",
+        "riskReductionPct": 60,
+        "linkedFindingIds": ["F007"],
+        "steps": [
+          "Implement comprehensive decision logging for all 150+ agent action types",
+          "Deploy WORM (Write Once Read Many) storage for tamper-proof audit trail",
+          "Create decision replay capability for post-incident forensic analysis",
+          "Ensure 100% coverage — eliminate the 'not all decisions logged' known gap",
+          "Set up real-time alerting for anomalous agent decision patterns and frequencies"
+        ]
+      },
+      {
+        "id": "R010",
+        "title": "Deploy Model Security Hardening and Automated Drift Monitoring",
+        "priority": "P1",
+        "timeline": "6–8 weeks",
+        "owner": "ML Team",
+        "riskReductionPct": 65,
+        "linkedFindingIds": ["F006", "F009", "T-MOD-003"],
+        "steps": [
+          "Implement adversarial robustness testing against known attack pattern taxonomy",
+          "Deploy automated model drift detection with well-defined performance baselines",
+          "Create automated retraining pipeline triggered by defined drift thresholds",
+          "Implement differential privacy and PII sanitization in all training data pipelines",
+          "Set up model behavioral red-lining tests for all security-critical agent decisions"
+        ]
+      },
+      {
+        "id": "R011",
+        "title": "Implement Infrastructure Change Controls for IT Ops Agents",
+        "priority": "P1",
+        "timeline": "4–6 weeks",
+        "owner": "DevOps Team",
+        "riskReductionPct": 70,
+        "linkedFindingIds": ["F005"],
+        "steps": [
+          "Require explicit human approval for all infrastructure changes by IT Ops agents",
+          "Deploy change monitoring with automated rollback capability and verification",
+          "Create infrastructure change impact assessment before any execution",
+          "Implement circuit breakers for destructive operations (protecting $500K/hr SLA)",
+          "Build emergency agent suspension and full infrastructure rollback procedures"
+        ]
+      },
+      {
+        "id": "R012",
+        "title": "Enhance Real-Time Financial Fraud Detection Across All Agents",
+        "priority": "P1",
+        "timeline": "6–8 weeks",
+        "owner": "Finance Team",
+        "riskReductionPct": 60,
+        "linkedFindingIds": ["F008", "T-DAT-004"],
+        "steps": [
+          "Implement real-time transaction pattern analysis across all 20 financial agents",
+          "Deploy behavioral analytics with agent baseline deviation detection thresholds",
+          "Create velocity checks for transaction amounts, frequencies, and recipient patterns",
+          "Set up fraud response runbook with automatic blocking on threshold breach",
+          "Integrate with banking API native fraud detection capabilities for dual-layer protection"
+        ]
+      },
+      {
+        "id": "R013",
+        "title": "Deploy Comprehensive Agent Behavior Analytics and SIEM Integration",
+        "priority": "P1",
+        "timeline": "5–7 weeks",
+        "owner": "Security Team",
+        "riskReductionPct": 55,
+        "linkedFindingIds": ["F010", "T-AGE-004"],
+        "steps": [
+          "Implement agent behavior baselines across all 150+ deployed agents",
+          "Deploy ML-based anomaly detection for behavioral deviations from baseline",
+          "Create automated response procedures including agent isolation for anomalies",
+          "Build agent reputation scoring system to detect gradually compromised instances",
+          "Implement SIEM integration for centralized security monitoring and correlation"
+        ]
+      },
+      {
+        "id": "R014",
+        "title": "Strengthen API Security — Distributed Rate Limiting and MFA",
+        "priority": "P1",
+        "timeline": "4–6 weeks",
+        "owner": "API Team",
+        "riskReductionPct": 50,
+        "linkedFindingIds": ["F014", "F016", "F020"],
+        "steps": [
+          "Implement distributed rate limiting across all API gateways (not per-key only)",
+          "Add IP-based and behavioral throttling layers beyond per-key rate limits",
+          "Deploy MFA enforcement for all privileged API endpoints and agent creation",
+          "Implement JWT token binding and short-TTL rotation policy (max 1 hour)",
+          "Create API threat detection for pattern-based attack recognition and blocking"
+        ]
+      },
+      {
+        "id": "R020",
+        "title": "Implement Zero Trust Architecture Across Agent Fleet",
+        "priority": "P2",
+        "timeline": "8–12 weeks",
+        "owner": "Security Team",
+        "riskReductionPct": 40,
+        "linkedFindingIds": [],
+        "steps": [
+          "Deploy micro-segmentation between all agent types and data system categories",
+          "Implement continuous identity verification for every individual agent action",
+          "Create identity-based access controls replacing network-perimeter-based trust",
+          "Build continuous authorization assessment for long-running agent sessions",
+          "Deploy zero-trust network access (ZTNA) for all agent-to-system communications"
+        ]
+      },
+      {
+        "id": "R021",
+        "title": "Enhance Backup Security with AES-256 Encryption and Access Controls",
+        "priority": "P2",
+        "timeline": "6–8 weeks",
+        "owner": "Infrastructure Team",
+        "riskReductionPct": 45,
+        "linkedFindingIds": ["F013"],
+        "steps": [
+          "Implement AES-256 encryption for all backup data at rest immediately",
+          "Deploy separate IAM policies for backup access (no overlap with production)",
+          "Create backup integrity verification with automated weekly testing",
+          "Monitor backup access with anomaly detection and real-time alerting",
+          "Test backup restoration quarterly with full security verification process"
+        ]
+      },
+      {
+        "id": "R022",
+        "title": "Deploy Supply Chain Security and Vendor Risk Management Program",
+        "priority": "P2",
+        "timeline": "10–12 weeks",
+        "owner": "Security Team",
+        "riskReductionPct": 35,
+        "linkedFindingIds": ["F015"],
+        "steps": [
+          "Implement automated dependency scanning in CI/CD pipeline for all code",
+          "Create formal vendor security assessment process for all API integrations",
+          "Deploy software composition analysis (SCA) for all third-party dependencies",
+          "Monitor third-party API behavior continuously for anomalous patterns",
+          "Create contract provisions and third-party incident response procedures"
+        ]
+      }
+    ]
+  },
+
+  "complianceMapping": {
+    "displayPriority": "both",
+    "description": "SOC 2 CC6.1 · NIST CSF PR.DS-5 · NIST AI RMF · HIPAA · GDPR — 6 compliance gaps, 8 control status items",
+    "postureItems": [
+      { "framework": "SOC 2 Type II", "status": "GAPS", "statusDetail": "CC6.1, CC6.7, CC7.2", "completionPct": 52, "severity": "HIGH" },
+      { "framework": "NIST CSF", "status": "PARTIAL", "statusDetail": "PR.DS-5", "completionPct": 65, "severity": "MEDIUM" },
+      { "framework": "NIST SP 800-53 Rev 5", "status": "PARTIAL", "statusDetail": "SC-8, SI-10", "completionPct": 60, "severity": "MEDIUM" },
+      { "framework": "NIST AI RMF", "status": "NOT STARTED", "statusDetail": null, "completionPct": 8, "severity": "CRITICAL" },
+      { "framework": "GDPR / Privacy", "status": "AT RISK", "statusDetail": "PII to ext. APIs", "completionPct": 35, "severity": "CRITICAL" },
+      { "framework": "HIPAA", "status": "PARTIAL", "statusDetail": "PHI handling", "completionPct": 55, "severity": "HIGH" }
+    ],
+    "controlsStatus": [
+      { "control": "Agent Privilege Mgmt (AC-2)", "status": "NOT STARTED", "completionPct": 2, "severity": "CRITICAL" },
+      { "control": "Input Validation Controls (SI-10)", "status": "IN PROGRESS", "completionPct": 30, "severity": "MEDIUM" },
+      { "control": "Agent Behavior Monitor (AU-6)", "status": "NOT STARTED", "completionPct": 5, "severity": "CRITICAL" },
+      { "control": "Data Loss Prevention (SC-7)", "status": "IN PROGRESS", "completionPct": 40, "severity": "MEDIUM" },
+      { "control": "Incident Response (IR-4)", "status": "IMPLEMENTED", "completionPct": 88, "severity": "OK" },
+      { "control": "Encryption Controls (SC-13)", "status": "IMPLEMENTED", "completionPct": 90, "severity": "OK" }
+    ],
+    "gapTable": [
+      {
+        "findingId": "F001",
+        "findingTitle": "Agent Privilege Escalation",
+        "complianceRequirement": "SOC 2 CC6.1 — Logical Access Controls",
+        "gapDescription": "Insufficient access controls for autonomous agents",
+        "requiredEvidence": "Agent access matrix, privilege documentation",
+        "timeline": "0–30 days",
+        "severity": "CRITICAL"
+      },
+      {
+        "findingId": "F002",
+        "findingTitle": "Prompt Injection Vulnerabilities",
+        "complianceRequirement": "NIST CSF PR.DS-5 — Data in Transit",
+        "gapDescription": "No input validation or sanitization controls",
+        "requiredEvidence": "Input validation procedures, test evidence",
+        "timeline": "0–30 days",
+        "severity": "CRITICAL"
+      },
+      {
+        "findingId": "F004",
+        "findingTitle": "PII Exposure to External APIs",
+        "complianceRequirement": "SOC 2 CC6.7 — Data Classification",
+        "gapDescription": "No data classification in external LLM communications",
+        "requiredEvidence": "Data handling procedures, DLP evidence",
+        "timeline": "0–30 days",
+        "severity": "CRITICAL"
+      },
+      {
+        "findingId": "F007",
+        "findingTitle": "Agent Decision Audit Trail Gaps",
+        "complianceRequirement": "SOC 2 CC7.2 — System Monitoring",
+        "gapDescription": "Incomplete logging of agent decisions (known gap)",
+        "requiredEvidence": "Comprehensive audit logs, monitoring evidence",
+        "timeline": "30–90 days",
+        "severity": "HIGH"
+      },
+      {
+        "findingId": "F009",
+        "findingTitle": "Model Hallucination Risks",
+        "complianceRequirement": "NIST AI RMF — AI Risk Management",
+        "gapDescription": "No AI-specific risk controls or governance framework",
+        "requiredEvidence": "AI governance framework, testing procedures",
+        "timeline": "30–90 days",
+        "severity": "HIGH"
+      },
+      {
+        "findingId": "F012",
+        "findingTitle": "Legacy System Integration Security",
+        "complianceRequirement": "NIST SP 800-53 SC-8 — Transmission",
+        "gapDescription": "Insecure legacy system connections — TLS 1.2 only",
+        "requiredEvidence": "Encryption evidence, security assessments",
+        "timeline": "30–90 days",
+        "severity": "HIGH"
+      }
+    ]
+  },
+
+  "actionPlan": {
+    "displayPriority": "both",
+    "description": "Interactive triage tool — select findings from any section, assign owners and due dates, export as PDF",
+    "statusOptions": ["Open", "In Progress", "Complete", "Deferred"],
+    "fields": ["findingId", "assignee", "dueDate", "status", "notes"],
+    "preloadedItems": ["F001", "F002", "F003"],
+    "exportFormats": ["PDF"],
+    "_note": "The action plan is user-interactive. The 3 pre-loaded items (F001, F002, F003) represent the state shown in the report snapshot. All 33 findings are eligible for inclusion."
+  },
+
+  "entityRelationships": {
+    "_description": "Normalized entity graph for drill-down and filter-linking in the dashboard",
+    "findingToMitreTactic": [
+      { "findingId": "F001", "tacticId": "TA0004", "tacticName": "Privilege Escalation" },
+      { "findingId": "F002", "tacticId": "TA0001", "tacticName": "Initial Access" },
+      { "findingId": "F003", "tacticId": "TA0008", "tacticName": "Lateral Movement" },
+      { "findingId": "F004", "tacticId": "TA0011", "tacticName": "Exfiltration" },
+      { "findingId": "F005", "tacticId": "TA0012", "tacticName": "Impact" },
+      { "findingId": "F007", "tacticId": "TA0005", "tacticName": "Defense Evasion" },
+      { "findingId": "F008", "tacticId": "TA0012", "tacticName": "Impact" },
+      { "findingId": "F009", "tacticId": "TA0002", "tacticName": "Execution" },
+      { "findingId": "F010", "tacticId": "TA0008", "tacticName": "Lateral Movement" },
+      { "findingId": "F014", "tacticId": "TA0001", "tacticName": "Initial Access" },
+      { "findingId": "F016", "tacticId": "TA0001", "tacticName": "Initial Access" },
+      { "findingId": "F017", "tacticId": "TA0002", "tacticName": "Execution" },
+      { "findingId": "F018", "tacticId": "TA0003", "tacticName": "Persistence" },
+      { "findingId": "F019", "tacticId": "TA0003", "tacticName": "Persistence" },
+      { "findingId": "F020", "tacticId": "TA0004", "tacticName": "Privilege Escalation" },
+      { "findingId": "F021", "tacticId": "TA0005", "tacticName": "Defense Evasion" },
+      { "findingId": "F022", "tacticId": "TA0006", "tacticName": "Credential Access" },
+      { "findingId": "F023", "tacticId": "TA0007", "tacticName": "Discovery" },
+      { "findingId": "F024", "tacticId": "TA0010", "tacticName": "Command & Control" },
+      { "findingId": "F025", "tacticId": "TA0011", "tacticName": "Exfiltration" }
+    ],
+    "findingToTechnique": "See findings[].technique field — direct mapping",
+    "findingToOwner": "See findings[].owner field — direct mapping",
+    "findingToTimeline": "See findings[].timeline field — direct mapping",
+    "findingToRecommendation": "See findings[].linkedRecommendations[] array — bidirectional with recommendations[].linkedFindingIds[]",
+    "findingToCompliance": "See findings[].linkedCompliance[] array — bidirectional with complianceMapping.gapTable[].findingId",
+    "attackPathNodeToEvidence": "See attackPaths.scenarios[].tabs[].nodes[].evidence field",
+    "findingToAttackPathNode": "See findings[].linkedAttackPathNodes[] array"
+  },
+
+  "unsupportedAssumptions": [
+    {
+      "assumption": "Precise historical trend baseline scores (e.g. 'was 4.2, now 3.0')",
+      "reason": "Only current scores and delta values are present in the report for some domains. The previous score is not stated explicitly for all domains.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "CVSS numeric scores for individual findings",
+      "reason": "The report uses an internal L×I scoring system (max 25), not official CVSS scores. The risk matrix headers map severity labels to CVSS ranges as context only.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Specific named threat actor groups or nation-state attribution",
+      "reason": "No threat actor attribution is mentioned anywhere in the report.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Exact number of past security incidents beyond the one cited (agent responded to phishing, exposed API key)",
+      "reason": "Only one specific incident is documented in the report.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Exact dollar amounts for previous breaches or actual fraud losses",
+      "reason": "All financial figures are maximum impact estimates, not documented actual losses.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Agent-type specific failure rates or accuracy metrics",
+      "reason": "No performance baseline data is present in the report.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "The names of specific enterprise clients",
+      "reason": "Report states '50 enterprise clients' but provides no client names.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Network topology diagrams or specific IP address ranges",
+      "reason": "No network topology data is present in the report.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "Remediation cost estimates (hours of work, FTE effort, budget)",
+      "reason": "Only timeline windows and team owners are provided, not cost estimates.",
+      "doNotDisplay": true
+    },
+    {
+      "assumption": "A total of exactly 35 findings",
+      "reason": "The report filter UI displays '35 total' but the underlying FD data array contains 33 uniquely identified findings. 35 may include sub-findings or draft items not fully specified.",
+      "doNotDisplay": false,
+      "displayNote": "Show 33 (extracted) and note the 2-finding discrepancy"
+    },
+    {
+      "assumption": "A total of exactly 22 recommendations",
+      "reason": "The report section heading states 22 recommendations but only 13 are fully defined in the RECS data object.",
+      "doNotDisplay": false,
+      "displayNote": "Show 13 (extracted) and note partial data"
+    },
+    {
+      "assumption": "Exact completion percentages for compliance frameworks (e.g. SOC 2 at 52%)",
+      "reason": "These appear to be indicative posture scores from the report's visualization, not externally audited percentages.",
+      "doNotDisplay": false,
+      "displayNote": "Show with 'indicative' label, not as audit results"
+    }
+  ]
+}
