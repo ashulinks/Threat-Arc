@@ -1,33 +1,109 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { useDashboard, useDispatch } from '../../store/DashboardStore'
-import { SeverityBadge } from './Primitives'
-import { REPORT, getKPIValue } from '../../lib/data'
+import { REPORT } from '../../lib/data'
 
-// ── Section icons — 14×14 SVG paths ──────────────────────────────────────────
-function Icon({ d, ...rest }: { d: string } & React.SVGProps<SVGSVGElement>) {
+// ── Contemporary colored nav icons ────────────────────────────────────────────
+// Each group has a consistent accent color. Icons are 16×16 Lucide-style.
+interface NavIcon { el: React.ReactNode; color: string }
+
+function NavSvg({ children, color }: { children: React.ReactNode; color: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-      {...rest}
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+      stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
     >
-      <path d={d} />
+      {children}
     </svg>
   )
 }
 
-const NAV_ICONS: Record<string, React.ReactNode> = {
-  'overview':        <Icon d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" />,
-  'mitre':           <Icon d="M3 2v12M8 2v12M13 2v12M2 5h12M2 10h12" />,
-  'attack-path':     <Icon d="M3 8h10M10 5l3 3-3 3M3 5.5a2.5 2.5 0 010 5" />,
-  'kill-chain':      <Icon d="M5 6a2 2 0 000 4h6a2 2 0 000-4H9a2 2 0 01-2 0" />,
-  'findings':        <Icon d="M4 5h8M4 8h8M4 11h5M13 10l2 2-2 2" />,
-  'risk-matrix':     <Icon d="M2 2h4v4H2zM6 2h4v4H6zM10 2h4v4h-4zM2 6h4v4H2zM6 6h4v4H6zM10 6h4v4h-4zM2 10h4v4H2zM6 10h4v4H6zM10 10h4v4h-4z" />,
-  'ai-risk':         <Icon d="M5 3h6a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM6 9h4M7 6h.01M9 6h.01M3 8h-.5M13.5 8H14M8 3v-.5M8 13.5V14" />,
-  'components':      <Icon d="M8 2l2 2-2 2-2-2 2-2zM4 7l2 2-2 2-2-2 2-2zM12 7l2 2-2 2-2-2 2-2zM8 12l2 2-2 2-2-2 2-2z" />,
-  'recommendations': <Icon d="M4 8l2.5 2.5L12 5M2 4a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2z" />,
-  'compliance':      <Icon d="M8 2L3 4.5v4.5c0 3 2.5 5.5 5 6 2.5-.5 5-3 5-6V4.5L8 2z" />,
-  'action-plan':     <Icon d="M3 4h10a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1zM2 7h12M6 2v2M10 2v2M6 10h4" />,
+// Group colors: blue · violet · orange · emerald
+const C = { blue: '#3b82f6', violet: '#7c3aed', orange: '#f97316', green: '#10b981' }
+
+const NAV_ICONS: Record<string, NavIcon> = {
+  'overview': {
+    color: C.blue,
+    el: <NavSvg color={C.blue}>
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </NavSvg>,
+  },
+  'mitre': {
+    color: C.violet,
+    el: <NavSvg color={C.violet}>
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>
+      <line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+    </NavSvg>,
+  },
+  'attack-path': {
+    color: C.violet,
+    el: <NavSvg color={C.violet}>
+      <circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+      <path d="M7 12h10M15 8l4 4-4 4"/>
+    </NavSvg>,
+  },
+  'kill-chain': {
+    color: C.violet,
+    el: <NavSvg color={C.violet}>
+      <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+      <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+    </NavSvg>,
+  },
+  'findings': {
+    color: C.orange,
+    el: <NavSvg color={C.orange}>
+      <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+    </NavSvg>,
+  },
+  'risk-matrix': {
+    color: C.orange,
+    el: <NavSvg color={C.orange}>
+      <rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="10" y="3" width="5" height="5" rx="0.5"/>
+      <rect x="3" y="10" width="5" height="5" rx="0.5"/>
+      <rect x="10" y="10" width="5" height="5" rx="0.5" fill={C.orange} fillOpacity="0.25"/>
+      <rect x="17" y="3" width="4" height="4" rx="0.5" fill={C.orange} fillOpacity="0.5"/>
+      <rect x="17" y="10" width="4" height="4" rx="0.5" fill={C.orange}/>
+    </NavSvg>,
+  },
+  'ai-risk': {
+    color: C.orange,
+    el: <NavSvg color={C.orange}>
+      <path d="M12 2a8 8 0 100 16A8 8 0 0012 2z"/>
+      <path d="M8 14s1.5-2 4-2 4 2 4 2M9 9h.01M15 9h.01"/>
+    </NavSvg>,
+  },
+  'components': {
+    color: C.orange,
+    el: <NavSvg color={C.orange}>
+      <polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5"/>
+      <line x1="12" y1="22" x2="12" y2="15.5"/>
+      <polyline points="2,8.5 12,15.5 22,8.5"/>
+    </NavSvg>,
+  },
+  'recommendations': {
+    color: C.green,
+    el: <NavSvg color={C.green}>
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M9 12l2 2 4-4"/>
+    </NavSvg>,
+  },
+  'compliance': {
+    color: C.green,
+    el: <NavSvg color={C.green}>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <path d="M9 12l2 2 4-4"/>
+    </NavSvg>,
+  },
+  'action-plan': {
+    color: C.green,
+    el: <NavSvg color={C.green}>
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+      <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+    </NavSvg>,
+  },
 }
 
 // ── Nav structure ─────────────────────────────────────────────────────────────
@@ -89,50 +165,26 @@ function ThemeToggle() {
 
 // ── TopBar ────────────────────────────────────────────────────────────────────
 export function TopBar() {
-  const { mode, actionPlan } = useDashboard()
+  const { actionPlan } = useDashboard()
   const dispatch = useDispatch()
   const planCount = Object.keys(actionPlan).length
-  const critCount = Number(getKPIValue('critical') ?? 8)
-  const highCount = Number(getKPIValue('high') ?? 13)
 
   return (
     <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-4 bg-tv-bg-panel border-b border-tv-border">
       {/* Left: Brand */}
       <div className="flex items-center gap-0">
         <img
-          src={`${import.meta.env.BASE_URL}threat-arc-logo-transparent.png`}
+          src={`${import.meta.env.BASE_URL}threat-arc-mark-t.png`}
           alt="Threat Arc"
-          className="h-6 w-auto mr-2.5 object-contain select-none"
+          className="h-7 w-auto mr-3 object-contain select-none"
         />
         <span className="font-mono font-bold text-[13px] text-tv-text-primary tracking-tight mr-3">THREAT ARC</span>
         <div className="h-3.5 w-px bg-tv-border mr-3" />
-        <span className="text-[11px] text-tv-text-muted mr-4 hidden md:inline">AIOP Platform Assessment</span>
-        <div className="hidden sm:flex items-center gap-2">
-          <SeverityBadge severity={REPORT.overview.overallRisk} size="sm" />
-          <span className="font-mono text-[9px] text-[#ef4444]">{critCount} CRIT</span>
-          <span className="font-mono text-[9px] text-[#f97316]">{highCount} HIGH</span>
-          <span className="font-mono text-[9px] text-tv-text-subtle hidden lg:inline">· {REPORT.overview.assessmentDate}</span>
-        </div>
+        <span className="text-[11px] text-tv-text-muted hidden md:inline">{REPORT.overview.project}</span>
       </div>
 
       {/* Right: Controls */}
       <div className="flex items-center gap-2">
-        <div className="flex items-center bg-tv-bg-raised border border-tv-border rounded-[2px] p-0.5">
-          {(['executive', 'analyst'] as const).map(m => (
-            <button
-              key={m}
-              onClick={() => dispatch({ type: 'SET_MODE', mode: m })}
-              className={cn(
-                'px-3 py-1 rounded-[2px] text-[9px] font-mono font-bold uppercase tracking-wider transition-all',
-                mode === m
-                  ? 'bg-tv-bg-hover text-tv-text-primary'
-                  : 'text-tv-text-muted hover:text-tv-text-secondary'
-              )}
-            >
-              {m === 'executive' ? 'EXEC' : 'ANALYST'}
-            </button>
-          ))}
-        </div>
         <button
           onClick={() => dispatch({ type: 'OPEN_SEARCH' })}
           className="flex items-center gap-2 px-3 py-1.5 bg-tv-bg-raised border border-tv-border rounded-[2px] text-[10px] font-mono text-tv-text-muted hover:border-tv-border-med hover:text-tv-text-secondary transition-all"
@@ -157,7 +209,7 @@ export function TopBar() {
   )
 }
 
-// ── LeftNav — collapsed (48 px) by default, expands on hover to 210 px ────────
+// ── LeftNav — collapsed (48 px, no scrollbar) / expands on hover ──────────────
 export function LeftNav() {
   const { activeSection, actionPlan } = useDashboard()
   const dispatch = useDispatch()
@@ -172,15 +224,20 @@ export function LeftNav() {
     <nav
       className={cn(
         'group fixed left-0 top-12 bottom-0 z-[200] flex flex-col',
-        'bg-tv-bg-panel border-r border-tv-border overflow-y-auto overflow-x-hidden',
+        'bg-tv-bg-panel border-r border-tv-border',
         'w-[48px] hover:w-[210px]',
-        'transition-[width] duration-200 ease-in-out'
+        'transition-[width] duration-200 ease-in-out',
+        // scrollbar hidden when collapsed; visible when expanded (overflow-y manages via hover)
+        'overflow-x-hidden overflow-y-hidden hover:overflow-y-auto',
+        // hide scrollbar visually on webkit at all times
+        '[&::-webkit-scrollbar]:hidden'
       )}
+      style={{ scrollbarWidth: 'none' }}
     >
       <div className="py-3 flex-1 min-w-[210px]">
         {NAV_STRUCTURE.map((group, gi) => (
           <div key={gi} className={cn(gi > 0 && 'mt-1')}>
-            {/* Phase label — visible only when expanded */}
+            {/* Phase label */}
             {group.phase && (
               <div className="px-3 pt-3 pb-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap">
                 <span className="font-mono text-[8px] font-bold text-tv-text-subtle uppercase tracking-[0.18em]">
@@ -188,15 +245,13 @@ export function LeftNav() {
                 </span>
               </div>
             )}
-            {!group.phase && gi === 0 && (
-              <div className="h-2 group-hover:h-0 transition-[height] duration-200" />
-            )}
+            {!group.phase && gi === 0 && <div className="h-2" />}
 
             {/* Nav items */}
             {group.items.map((item) => {
               const isActive = activeSection === item.id
               const count = item.id === 'action-plan' ? planCount : 0
-              const icon = NAV_ICONS[item.id]
+              const iconDef = NAV_ICONS[item.id]
 
               return (
                 <button
@@ -207,19 +262,16 @@ export function LeftNav() {
                     'w-full flex items-center gap-2.5 py-2 text-left transition-all border-l-[2px]',
                     'pl-[15px]',
                     isActive
-                      ? 'bg-tv-accent-bg text-tv-text-primary border-l-[#2563eb]'
-                      : 'text-tv-text-muted border-l-transparent hover:bg-tv-bg-raised hover:text-tv-text-secondary hover:border-l-tv-border-med'
+                      ? 'bg-tv-accent-bg border-l-[#2563eb]'
+                      : 'border-l-transparent hover:bg-tv-bg-raised hover:border-l-tv-border-med'
                   )}
                 >
-                  {/* Icon */}
-                  <span className={cn(
-                    'flex-shrink-0 transition-colors',
-                    isActive ? 'text-[#2563eb]' : 'text-tv-text-subtle group-hover:text-tv-text-muted'
-                  )}>
-                    {icon}
+                  {/* Colored icon */}
+                  <span className="flex-shrink-0 transition-transform group-hover:scale-90 duration-150">
+                    {iconDef?.el}
                   </span>
 
-                  {/* Label + abbr — appear when expanded */}
+                  {/* Label row — appears on hover */}
                   <span className="flex items-center gap-1.5 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                     <span className={cn(
                       'font-mono text-[8px] text-tv-text-subtle select-none w-5 text-right flex-shrink-0',
@@ -227,13 +279,16 @@ export function LeftNav() {
                     )}>
                       {item.abbr}
                     </span>
-                    <span className={cn('text-[11px]', isActive ? 'font-semibold' : 'font-medium')}>
+                    <span className={cn(
+                      'text-[11px]',
+                      isActive ? 'font-semibold text-tv-text-primary' : 'font-medium text-tv-text-muted'
+                    )}>
                       {item.label}
                     </span>
                   </span>
 
                   {count > 0 && (
-                    <span className="ml-auto mr-2 flex items-center justify-center w-4 h-4 rounded-full bg-[#2563eb] text-white text-[9px] font-bold flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="ml-auto mr-2 flex-shrink-0 flex items-center justify-center w-4 h-4 rounded-full bg-[#2563eb] text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                       {count}
                     </span>
                   )}
@@ -244,7 +299,7 @@ export function LeftNav() {
         ))}
       </div>
 
-      {/* Footer — visible only when expanded */}
+      {/* Footer */}
       <div className="px-4 py-4 border-t border-tv-border whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 min-w-[210px]">
         <div className="font-mono text-[8px] text-tv-text-subtle uppercase tracking-[0.15em]">AIOP · Confidential</div>
         <div className="font-mono text-[8px] text-tv-text-subtle mt-0.5">Feb 13 – Mar 20, 2026</div>
@@ -290,7 +345,6 @@ export function AppShell({ children }: AppShellProps) {
       <TopBar />
       <LeftNav />
       <ScrollSpy />
-      {/* ml-[48px] — matches the collapsed nav width; expanded nav overlays content */}
       <main className="ml-[48px] pt-12">
         <div className="max-w-[1400px] mx-auto px-6 py-6">
           {children}

@@ -47,83 +47,50 @@ function ArcGauge({ pct, color, label }: { pct: number; color: string; label: st
 // Three lanes (P0 / P1 / P2) showing tactic finding counts as horizontal bars.
 // Clean, no overlap, click lane to filter Findings by priority.
 
-const TACTIC_SHORT: Record<string, string> = {
-  'Privilege Escalation':  'Priv. Escalation',
-  'Initial Access':        'Initial Access',
-  'Lateral Movement':      'Lateral Movement',
-  'Exfiltration':          'Exfiltration',
-  'Defense Evasion':       'Def. Evasion',
-  'Agentic AI':            'Agentic AI',
-  'Privacy Risk':          'Privacy Risk',
-  'Impact':                'Impact',
-  'Resource Development':  'Resource Dev',
-  'Execution':             'Execution',
-  'Collection':            'Collection',
-  'Credential Access':     'Cred. Access',
-  'Persistence':           'Persistence',
-  'Model Risk':            'Model Risk',
-  'Data Security':         'Data Security',
-  'Discovery':             'Discovery',
-  'Command & Control':     'C2',
-}
-
 const LANE_CONFIG = [
-  { priority: 'P0' as const, label: 'P0 · Immediate',   window: '0 – 30 days',    color: '#dc2626', faint: 'rgba(220,38,38,0.05)'  },
-  { priority: 'P1' as const, label: 'P1 · Short-term',  window: '30 – 90 days',   color: '#ea580c', faint: 'rgba(234,88,12,0.05)'  },
-  { priority: 'P2' as const, label: 'P2 · Strategic',   window: '90 – 180 days',  color: '#d97706', faint: 'rgba(217,119,6,0.05)'  },
+  { priority: 'P0' as const, label: 'P0 · Immediate',  window: '0 – 30 days',   color: '#dc2626' },
+  { priority: 'P1' as const, label: 'P1 · Short-term', window: '30 – 90 days',  color: '#ea580c' },
+  { priority: 'P2' as const, label: 'P2 · Strategic',  window: '90 – 180 days', color: '#d97706' },
 ]
 
 function RemediationTimeline({ items, onLaneClick }: {
-  items: Array<{ tactic: string; priority: string }>
+  items: Array<{ priority: string }>
   onLaneClick: (priority: 'P0' | 'P1' | 'P2') => void
 }) {
-  const aggMap = new Map<string, { tactic: string; priority: 'P0'|'P1'|'P2'; count: number }>()
+  const counts = { P0: 0, P1: 0, P2: 0 }
   items.forEach(f => {
-    const key = `${f.priority}::${f.tactic}`
-    if (!aggMap.has(key)) aggMap.set(key, { tactic: f.tactic, priority: f.priority as 'P0'|'P1'|'P2', count: 0 })
-    aggMap.get(key)!.count++
+    if (f.priority === 'P0' || f.priority === 'P1' || f.priority === 'P2') counts[f.priority]++
   })
-  const all = Array.from(aggMap.values())
-  const maxCount = Math.max(1, ...all.map(b => b.count))
+  const maxCount = Math.max(1, counts.P0, counts.P1, counts.P2)
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {LANE_CONFIG.map(lane => {
-        const laneItems = all.filter(b => b.priority === lane.priority).sort((a, b) => b.count - a.count)
-        const total = laneItems.reduce((s, i) => s + i.count, 0)
+        const total = counts[lane.priority]
+        const barPct = Math.round((total / maxCount) * 100)
         return (
           <div
             key={lane.priority}
-            className="border border-tv-border cursor-pointer hover:opacity-90 transition-opacity rounded-[1px] overflow-hidden"
+            className="flex items-center gap-4 px-4 py-3 border border-tv-border cursor-pointer hover:bg-tv-bg-raised transition-colors rounded-[1px]"
             style={{ borderLeftWidth: '3px', borderLeftColor: lane.color }}
             onClick={() => onLaneClick(lane.priority)}
           >
-            {/* Lane header */}
-            <div className="flex items-center gap-3 px-4 py-2 border-b border-tv-border" style={{ backgroundColor: lane.faint }}>
-              <span className="font-mono text-[9px] font-bold" style={{ color: lane.color }}>{lane.label}</span>
-              <span className="font-mono text-[8px] text-tv-text-subtle">{lane.window}</span>
-              <span className="ml-auto font-mono text-[8px] text-tv-text-muted">{total} finding{total !== 1 ? 's' : ''}</span>
+            {/* Priority label */}
+            <div className="flex-shrink-0 w-[130px]">
+              <div className="font-mono text-[10px] font-bold" style={{ color: lane.color }}>{lane.label}</div>
+              <div className="font-mono text-[8px] text-tv-text-subtle mt-0.5">{lane.window}</div>
             </div>
-            {/* Tactic bars */}
-            <div className="px-4 py-3 grid grid-cols-2 gap-x-8 gap-y-2" style={{ backgroundColor: 'var(--tv-bg-panel)' }}>
-              {laneItems.map(item => {
-                const barPct = (item.count / maxCount) * 100
-                const short = TACTIC_SHORT[item.tactic] ?? item.tactic
-                return (
-                  <div key={item.tactic} className="flex items-center gap-2.5">
-                    <span className="text-[10px] text-tv-text-secondary w-[108px] flex-shrink-0 truncate">{short}</span>
-                    <div className="flex-1 flex items-center gap-1.5 min-w-0">
-                      <div className="flex-1 bg-tv-bg-raised rounded-[1px] overflow-hidden h-2">
-                        <div
-                          className="h-full rounded-[1px] transition-all"
-                          style={{ width: `${barPct}%`, backgroundColor: lane.color, opacity: 0.65 }}
-                        />
-                      </div>
-                      <span className="font-mono text-[9px] text-tv-text-muted w-3 flex-shrink-0 text-right">{item.count}</span>
-                    </div>
-                  </div>
-                )
-              })}
+            {/* Bar */}
+            <div className="flex-1 bg-tv-bg-raised rounded-[2px] overflow-hidden h-3">
+              <div
+                className="h-full rounded-[2px] transition-all duration-500"
+                style={{ width: `${barPct}%`, backgroundColor: lane.color, opacity: 0.7 }}
+              />
+            </div>
+            {/* Count */}
+            <div className="flex-shrink-0 w-20 text-right">
+              <span className="font-mono text-[13px] font-bold" style={{ color: lane.color }}>{total}</span>
+              <span className="font-mono text-[9px] text-tv-text-muted ml-1">findings</span>
             </div>
           </div>
         )
