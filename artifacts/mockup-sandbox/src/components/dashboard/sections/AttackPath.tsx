@@ -7,12 +7,13 @@ import { cn } from '../../../lib/utils'
 import type { AttackPathNode, AttackPathEdge, NodeType, Severity } from '../../../types'
 
 // ── Layout constants ──────────────────────────────────────────────
-const NW      = 152   // node width
-const NH      = 76    // node height
-const COL_GAP = 210   // left-edge to left-edge spacing
-const ROW_GAP = 112   // top-edge to top-edge spacing
-const PHASE_H = 26    // phase label strip height
-const TOP_PAD = PHASE_H + 10   // y offset for first row of nodes
+const R        = 34    // circle radius (px)
+const COL_GAP  = 176   // center-to-center horizontal spacing
+const ROW_GAP  = 130   // center-to-center vertical spacing
+const PHASE_H  = 22    // phase label strip height
+const LEFT_PAD = R + 24  // left offset so leftmost circle isn't clipped
+const TOP_PAD  = PHASE_H + 20 + R  // y position of first-row circle center
+const LABEL_W  = 108   // label text area width (centered under circle)
 
 // ── Hardcoded grid layout per tab ────────────────────────────────
 const LAYOUTS: Record<string, Record<string, { col: number; row: number }>> = {
@@ -77,8 +78,8 @@ function buildPositions(tabId: string, nodes: AttackPathNode[]): Record<string, 
     const slot = layout[n.id]
     if (slot) {
       acc[n.id] = {
-        x:   slot.col * COL_GAP,
-        y:   TOP_PAD + slot.row * ROW_GAP,
+        x:   LEFT_PAD + slot.col * COL_GAP,  // center x of circle
+        y:   TOP_PAD  + slot.row * ROW_GAP,  // center y of circle
         col: slot.col,
         row: slot.row,
       }
@@ -93,31 +94,40 @@ function canvasSize(positions: Record<string, Pos>) {
     maxX = Math.max(maxX, p.x)
     maxY = Math.max(maxY, p.y)
   }
-  return { w: maxX + NW + 12, h: maxY + NH + 16 }
+  return {
+    w: maxX + R + LABEL_W / 2 + 40,   // rightmost circle edge + label overflow + pad
+    h: maxY + R + 52,                  // bottom circle edge + label height + pad
+  }
 }
 
-// ── Edge routing ─────────────────────────────────────────────────
+// ── Edge routing (circle-to-circle via angle vector) ──────────────
 function edgePath(edge: AttackPathEdge, positions: Record<string, Pos>): string {
   const fp = positions[edge.from]
   const tp = positions[edge.to]
   if (!fp || !tp) return ''
 
-  const sameCol  = fp.col === tp.col
-  const goesDown = tp.row > fp.row
+  const dx = tp.x - fp.x
+  const dy = tp.y - fp.y
+  const dist = Math.sqrt(dx * dx + dy * dy)
+  if (dist < R * 2 + 4) return ''  // circles overlap — skip
 
-  if (sameCol && goesDown) {
-    // Vertical: exit bottom-center → enter top-center
-    const x1 = fp.x + NW / 2, y1 = fp.y + NH
-    const x2 = tp.x + NW / 2, y2 = tp.y
-    const my = (y1 + y2) / 2
-    return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`
-  }
+  const ux = dx / dist
+  const uy = dy / dist
 
-  // Horizontal: exit right-center → enter left-center
-  const x1 = fp.x + NW, y1 = fp.y + NH / 2
-  const x2 = tp.x,       y2 = tp.y + NH / 2
-  const mx = (x1 + x2) / 2
-  return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`
+  // Start/end at circle perimeter
+  const x1 = fp.x + ux * (R + 2)
+  const y1 = fp.y + uy * (R + 2)
+  const x2 = tp.x - ux * (R + 2)
+  const y2 = tp.y - uy * (R + 2)
+
+  // Control points at 38% of distance for a soft curve
+  const cp = Math.min(dist * 0.38, 72)
+  const cx1 = x1 + ux * cp
+  const cy1 = y1 + uy * cp
+  const cx2 = x2 - ux * cp
+  const cy2 = y2 - uy * cp
+
+  return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`
 }
 
 function edgeColor(style: string): string {
@@ -137,8 +147,13 @@ function isPrimaryNode(nodeId: string, edges: AttackPathEdge[]): boolean {
   return incoming.some(e => e.style === 'critical' || e.style === 'high')
 }
 
-// ── Node card ────────────────────────────────────────────────────
-function NodeCard({
+// ── Severity dot colours ──────────────────────────────────────────
+const SEV_DOT: Record<Severity, string> = {
+  CRITICAL: '#dc2626', HIGH: '#ea580c', MEDIUM: '#d97706', LOW: '#16a34a', OK: '#16a34a',
+}
+
+// ── Circular node ─────────────────────────────────────────────────
+function CircleNode({
   node, selected, primary, onClick,
 }: {
   node: AttackPathNode
@@ -146,66 +161,61 @@ function NodeCard({
   primary: boolean
   onClick: () => void
 }) {
-  const cfg = NODE_CFG[node.type] ?? NODE_CFG.entry
+  const cfg    = NODE_CFG[node.type] ?? NODE_CFG.entry
   const safeSev = (['CRITICAL','HIGH','MEDIUM','LOW','OK'] as Severity[]).includes(node.severity as Severity)
     ? node.severity as Severity : 'LOW'
-  const sevT = getSeverityTokens(safeSev)
-
-  const labelColor = node.type === 'impact' || node.type === 'target' ? sevT.textBright
-    : node.type === 'entry' ? '#93c5fd'
-    : 'var(--tv-text-primary)'
+  const dot    = SEV_DOT[safeSev]
+  const D      = R * 2  // diameter
 
   return (
     <div
       onClick={onClick}
-      className={cn(
-        'absolute cursor-pointer rounded-[3px] transition-all',
-        selected
-          ? 'ring-2 ring-[#f59e0b] ring-offset-2 ring-offset-[#050810] z-20'
-          : 'hover:ring-1 hover:ring-[#3b82f6] hover:ring-offset-1 hover:ring-offset-[#050810] z-10',
-        !primary && 'opacity-65'
-      )}
-      style={{
-        width: NW,
-        height: NH,
-        border: `1px solid ${cfg.borderColor}50`,
-        borderLeft: `3px solid ${cfg.borderColor}`,
-        backgroundColor: cfg.bg,
-      }}
+      className={cn('cursor-pointer group select-none', !primary && 'opacity-55')}
+      style={{ position: 'relative', width: 0, height: 0 }}  // anchor = center
     >
-      {/* Type badge — top right */}
+      {/* ── Circle ─────────────────────────────────────────── */}
       <div
-        className="absolute top-0 right-0 flex items-center gap-1 px-1.5 py-0.5 font-mono text-[7px] font-bold uppercase tracking-wide rounded-bl-[2px]"
+        className="absolute rounded-full flex items-center justify-center transition-all"
         style={{
-          color: cfg.borderColor,
-          backgroundColor: `${cfg.borderColor}20`,
+          left: -R, top: -R, width: D, height: D,
+          background: 'var(--tv-bg-base)',
+          border: `2.5px solid ${cfg.borderColor}`,
+          boxShadow: selected
+            ? `0 0 0 4px ${cfg.borderColor}35, 0 4px 16px ${cfg.borderColor}30`
+            : `0 2px 10px rgba(0,0,0,0.10), 0 0 0 1px ${cfg.borderColor}22`,
+          zIndex: selected ? 20 : 10,
         }}
       >
-        <NodeIcon path={cfg.iconPath} color={cfg.borderColor} />
-        {cfg.typeLabel}
+        {/* SVG icon */}
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+          stroke={cfg.borderColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d={cfg.iconPath} />
+        </svg>
+
+        {/* Severity dot — top-right overlay */}
+        <div
+          className="absolute -top-1.5 -right-1.5 rounded-full"
+          style={{
+            width: 13, height: 13,
+            backgroundColor: dot,
+            border: '2px solid var(--tv-bg-panel)',
+          }}
+        />
       </div>
 
-      {/* Content */}
-      <div className="px-2.5 pt-2 pb-2 h-full flex flex-col justify-between overflow-hidden">
-        {/* Label */}
-        <div className="pr-16">
-          <p
-            className="text-[11px] font-bold leading-snug"
-            style={{ color: labelColor }}
-          >
-            {node.label}
-          </p>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between gap-1">
-          {node.mitreTech ? (
-            <span className="font-mono text-[8px] text-tv-text-muted bg-tv-bg-base border border-tv-border rounded-[2px] px-1 py-0.5">
-              {node.mitreTech}
-            </span>
-          ) : <span />}
-          <SeverityBadge severity={safeSev} size="sm" />
-        </div>
+      {/* ── Label below ──────────────────────────────────── */}
+      <div
+        className="absolute text-center pointer-events-none"
+        style={{ left: -(LABEL_W / 2), top: R + 7, width: LABEL_W }}
+      >
+        <p className="text-[10px] font-semibold text-tv-text-primary leading-snug line-clamp-2">
+          {node.label}
+        </p>
+        {node.mitreTech && (
+          <p className="font-mono text-[7.5px] text-tv-text-muted mt-0.5">{node.mitreTech}</p>
+        )}
+        <p className="text-[7.5px] font-bold mt-0.5 uppercase tracking-wide"
+          style={{ color: dot }}>{safeSev}</p>
       </div>
     </div>
   )
@@ -474,28 +484,32 @@ export function AttackPathSection() {
         {/* ── Canvas ───────────────────────────────────────── */}
         <div className="bg-tv-bg-deep border border-tv-border rounded-md overflow-hidden">
 
-          {/* Diagram area */}
-          <div className="overflow-x-auto p-4">
-            <div className="relative" style={{ width: svgW, height: svgH }}>
+          {/* Diagram area — dotted grid background */}
+          <div className="overflow-x-auto"
+            style={{
+              backgroundImage: 'radial-gradient(circle, var(--tv-border) 1px, transparent 1px)',
+              backgroundSize: '22px 22px',
+              padding: '0 0 0 0',
+            }}
+          >
+            <div className="relative overflow-visible" style={{ width: svgW, height: svgH }}>
 
               {/* Phase column labels */}
               {phases.map((phase, i) => (
                 <div
                   key={phase}
-                  className="absolute flex items-center"
-                  style={{ left: i * COL_GAP, top: 0, width: NW, height: PHASE_H }}
+                  className="absolute text-center"
+                  style={{
+                    left: LEFT_PAD + i * COL_GAP - 50,
+                    top: 6,
+                    width: 100,
+                  }}
                 >
-                  <span className="font-mono text-[8px] text-tv-text-subtle uppercase tracking-widest truncate">
+                  <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">
                     {phase}
                   </span>
                 </div>
               ))}
-
-              {/* Phase separator */}
-              <div
-                className="absolute border-b border-tv-border"
-                style={{ left: 0, top: PHASE_H, width: '100%', height: 1 }}
-              />
 
               {/* SVG edges (behind nodes) */}
               <svg
@@ -508,13 +522,13 @@ export function AttackPathSection() {
                     <marker
                       key={m.id}
                       id={m.id}
-                      markerWidth="6"
+                      markerWidth="5"
                       markerHeight="5"
-                      refX="5.5"
+                      refX="4"
                       refY="2.5"
                       orient="auto"
                     >
-                      <polygon points="0 0, 6 2.5, 0 5" fill={m.fill} />
+                      <polygon points="0 0, 5 2.5, 0 5" fill={m.fill} />
                     </marker>
                   ))}
                 </defs>
@@ -522,8 +536,8 @@ export function AttackPathSection() {
                 {tab.edges.map((edge, i) => {
                   const d = edgePath(edge, positions)
                   if (!d) return null
-                  const color  = edgeColor(edge.style)
-                  const dashed = edgeIsDashed(edge.style)
+                  const color   = edgeColor(edge.style)
+                  const dashed  = edgeIsDashed(edge.style)
                   const primary = edge.style === 'critical' || edge.style === 'high'
                   return (
                     <path
@@ -532,21 +546,21 @@ export function AttackPathSection() {
                       stroke={color}
                       strokeWidth={primary ? 2 : 1.5}
                       fill="none"
-                      strokeDasharray={dashed ? '5 3' : undefined}
-                      opacity={primary ? 1 : 0.45}
+                      strokeDasharray={dashed ? '6 3' : undefined}
+                      opacity={primary ? 0.9 : 0.35}
                       markerEnd={`url(#${markerId(edge.style)})`}
                     />
                   )
                 })}
               </svg>
 
-              {/* Nodes (above edges) */}
+              {/* Nodes (above edges) — positioned at circle center */}
               {tab.nodes.map(node => {
                 const pos = positions[node.id]
                 if (!pos) return null
                 return (
                   <div key={node.id} className="absolute" style={{ left: pos.x, top: pos.y }}>
-                    <NodeCard
+                    <CircleNode
                       node={node}
                       selected={selectedNode?.id === node.id}
                       primary={isPrimaryNode(node.id, tab.edges)}
