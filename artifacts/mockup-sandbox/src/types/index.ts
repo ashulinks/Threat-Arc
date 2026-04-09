@@ -220,4 +220,5 @@ export interface DashboardState {
   mitreFilter: string[]
   matrixSelection: { asset: string; severity: string } | null
   actionPlan: Record<string, ActionPlanItem>
+  actionPlanPanelOpen: boolean
 }

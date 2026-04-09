@@ -12,11 +12,12 @@ import { AIRiskSection } from '../dashboard/sections/AIRisk'
 import { ComponentSection } from '../dashboard/sections/Components'
 import { RecommendationsSection } from '../dashboard/sections/Recommendations'
 import { ComplianceSection } from '../dashboard/sections/Compliance'
-import { ActionPlanSection } from '../dashboard/sections/ActionPlan'
+import { ActionPlanPanel } from '../dashboard/sections/ActionPlan'
 import { Divider } from '../dashboard/Primitives'
 
 function Dashboard() {
   return (
+    <>
     <AppShell>
       <OverviewSection />
       <Divider />
@@ -37,14 +38,16 @@ function Dashboard() {
       <RecommendationsSection />
       <Divider />
       <ComplianceSection />
-      <Divider />
-      <ActionPlanSection />
 
       {/* Global Overlays */}
       <FindingDetailModal />
       <NodeEvidenceDrawer />
       <GlobalSearch />
     </AppShell>
+
+    {/* Action Plan right panel — outside AppShell so it overlays without layout shift */}
+    <ActionPlanPanel />
+    </>
   )
 }
 

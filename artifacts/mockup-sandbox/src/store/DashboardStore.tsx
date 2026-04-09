@@ -23,6 +23,7 @@ const INITIAL_STATE: DashboardState = {
   mitreFilter: [],
   matrixSelection: null,
   actionPlan: {},
+  actionPlanPanelOpen: false,
 }
 
 type Action =
@@ -43,6 +44,9 @@ type Action =
   | { type: 'TOGGLE_ACTION_PLAN'; findingId: string }
   | { type: 'UPDATE_ACTION_PLAN'; findingId: string; patch: Partial<ActionPlanItem> }
   | { type: 'CLEAR_ACTION_PLAN' }
+  | { type: 'OPEN_ACTION_PLAN_PANEL' }
+  | { type: 'CLOSE_ACTION_PLAN_PANEL' }
+  | { type: 'TOGGLE_ACTION_PLAN_PANEL' }
   | { type: 'DRILL_FINDINGS'; filters: Partial<FindingFilters> }
   | { type: 'NAV_TO_FINDING'; findingId: string }
 
@@ -104,6 +108,12 @@ function reducer(state: DashboardState, action: Action): DashboardState {
     }
     case 'CLEAR_ACTION_PLAN':
       return { ...state, actionPlan: {} }
+    case 'OPEN_ACTION_PLAN_PANEL':
+      return { ...state, actionPlanPanelOpen: true }
+    case 'CLOSE_ACTION_PLAN_PANEL':
+      return { ...state, actionPlanPanelOpen: false }
+    case 'TOGGLE_ACTION_PLAN_PANEL':
+      return { ...state, actionPlanPanelOpen: !state.actionPlanPanelOpen }
     case 'DRILL_FINDINGS':
       return {
         ...state,

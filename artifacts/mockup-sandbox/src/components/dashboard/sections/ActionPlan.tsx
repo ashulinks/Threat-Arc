@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useDashboard, useDispatch } from '../../../store/DashboardStore'
 import { getFindingById, REPORT } from '../../../lib/data'
 import { SeverityBadge, PriorityBadge, FindingIdBadge, SectionHeading, StatusBadge } from '../Primitives'
@@ -30,6 +30,308 @@ const TIMELINE_CLS: Record<string, string> = {
   '90–180 days': 'text-[#f59e0b] bg-tv-sev-med-bg border-[#78350f]',
 }
 
+// ── Panel counts helper (shared logic) ────────────────────────────────────────
+function useActionPlanData() {
+  const { actionPlan } = useDashboard()
+  const dispatch = useDispatch()
+
+  const sortedItems = useMemo(() => {
+    return Object.values(actionPlan).sort((a, b) => {
+      const fa = getFindingById(a.findingId)
+      const fb = getFindingById(b.findingId)
+      if (!fa || !fb) return 0
+      const priDiff = PRIORITY_ORDER[fa.priority] - PRIORITY_ORDER[fb.priority]
+      if (priDiff !== 0) return priDiff
+      return SEVERITY_ORDER[fa.severity] - SEVERITY_ORDER[fb.severity]
+    })
+  }, [actionPlan])
+
+  const counts = {
+    total:      sortedItems.length,
+    open:       sortedItems.filter(i => i.status === 'Open').length,
+    inProgress: sortedItems.filter(i => i.status === 'In Progress').length,
+    complete:   sortedItems.filter(i => i.status === 'Complete').length,
+    deferred:   sortedItems.filter(i => i.status === 'Deferred').length,
+  }
+
+  function handleExport() {
+    const lines = sortedItems.map(item => {
+      const f = getFindingById(item.findingId)
+      return [
+        `${item.findingId}: ${f?.title ?? ''}`,
+        `  Priority: ${f?.priority ?? '—'}  Severity: ${f?.severity ?? '—'}  Score: ${f?.score ?? '—'}`,
+        `  Status: ${item.status}`,
+        `  Assignee: ${item.assignee || f?.owner || '—'}`,
+        `  Due: ${item.dueDate || '—'}`,
+        `  Timeline: ${f?.timeline ?? '—'}`,
+        `  Tactic: ${f?.tactic ?? '—'}  Technique: ${f?.technique ?? '—'}`,
+        `  Notes: ${item.notes || '—'}`,
+        ...(f?.mitigationSteps ?? []).map((s, i) => `  Step ${i + 1}: ${s}`),
+      ].join('\n')
+    })
+    const blob = new Blob([lines.join('\n\n')], { type: 'text/plain' })
+    const url  = URL.createObjectURL(blob)
+    const a    = document.createElement('a')
+    a.href = url; a.download = 'AIOP_Action_Plan.txt'; a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function getLinkedRecs(finding: ReturnType<typeof getFindingById>) {
+    if (!finding) return []
+    return REPORT.recommendations.filter(r => finding.linkedRecommendations.includes(r.id))
+  }
+
+  return { sortedItems, counts, handleExport, getLinkedRecs, dispatch }
+}
+
+// ── Right-side slide panel ────────────────────────────────────────────────────
+export function ActionPlanPanel() {
+  const { actionPlanPanelOpen } = useDashboard()
+  const { sortedItems, counts, handleExport, getLinkedRecs, dispatch } = useActionPlanData()
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  return (
+    <div
+      className={cn(
+        'fixed right-0 top-12 bottom-0 z-[195] flex flex-col',
+        'bg-tv-bg-panel border-l border-tv-border shadow-2xl',
+        'transition-transform duration-300 ease-in-out',
+        actionPlanPanelOpen ? 'translate-x-0' : 'translate-x-full'
+      )}
+      style={{ width: 380 }}
+    >
+      {/* Panel header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-tv-border bg-tv-bg-panel shrink-0">
+        <div className="flex items-center gap-2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span className="text-[13px] font-bold text-tv-text-primary">Action Plan</span>
+          {counts.total > 0 && (
+            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-[#2563eb] text-white text-[9px] font-bold">
+              {counts.total}
+            </span>
+          )}
+        </div>
+        <button
+          onClick={() => dispatch({ type: 'CLOSE_ACTION_PLAN_PANEL' })}
+          className="text-tv-text-muted hover:text-tv-text-primary transition-colors text-[14px] leading-none"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Summary strip */}
+      <div className="grid grid-cols-5 divide-x divide-tv-border border-b border-tv-border shrink-0">
+        {[
+          { label: 'Total',    value: counts.total,      color: 'var(--tv-text-primary)' },
+          { label: 'Open',     value: counts.open,       color: '#ef4444' },
+          { label: 'In Prog',  value: counts.inProgress, color: '#3b82f6' },
+          { label: 'Done',     value: counts.complete,   color: '#22c55e' },
+          { label: 'Deferred', value: counts.deferred,   color: 'var(--tv-text-muted)' },
+        ].map(stat => (
+          <div key={stat.label} className="px-2 py-2.5 flex flex-col items-center">
+            <p className="font-bold text-[16px] leading-none mb-0.5" style={{ color: stat.color }}>{stat.value}</p>
+            <p className="font-mono text-[7px] text-tv-text-muted uppercase tracking-wide text-center">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+      {counts.total > 0 && (
+        <div className="flex h-[3px] shrink-0">
+          <div className="bg-[#ef4444]" style={{ width: `${(counts.open / counts.total) * 100}%` }} />
+          <div className="bg-[#3b82f6]" style={{ width: `${(counts.inProgress / counts.total) * 100}%` }} />
+          <div className="bg-[#22c55e]" style={{ width: `${(counts.complete / counts.total) * 100}%` }} />
+          <div className="bg-tv-text-muted" style={{ width: `${(counts.deferred / counts.total) * 100}%` }} />
+        </div>
+      )}
+
+      {/* Actions bar */}
+      {sortedItems.length > 0 && (
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-tv-border shrink-0">
+          <button
+            onClick={handleExport}
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-[#f0fdf4] border border-[#bbf7d0] text-[#15803d] rounded-[3px] text-[9px] font-semibold hover:bg-[#dcfce7] transition-colors"
+          >
+            ↓ Export
+          </button>
+          <button
+            onClick={() => dispatch({ type: 'CLEAR_ACTION_PLAN' })}
+            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-tv-sev-crit-bg border border-[#7f1d1d] text-[#ef4444] rounded-[3px] text-[9px] font-semibold hover:opacity-80 transition-colors"
+          >
+            × Clear All
+          </button>
+        </div>
+      )}
+
+      {/* Scrollable items */}
+      <div className="flex-1 overflow-y-auto">
+        {sortedItems.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full px-6 text-center">
+            <div className="text-[40px] text-tv-border-med mb-3">☑</div>
+            <p className="text-[13px] font-medium text-tv-text-muted mb-1">No items yet</p>
+            <p className="text-[11px] text-tv-text-subtle mb-4">Click '+ Plan' on any finding to add it here</p>
+            <button
+              onClick={() => {
+                dispatch({ type: 'CLOSE_ACTION_PLAN_PANEL' })
+                setTimeout(() => document.getElementById('section-findings')?.scrollIntoView({ behavior: 'smooth' }), 350)
+              }}
+              className="text-[11px] text-[#3b82f6] hover:text-[#1d4ed8] transition-colors"
+            >
+              Go to Findings →
+            </button>
+          </div>
+        ) : (
+          <div className="divide-y divide-tv-border">
+            {STATUS_GROUPS.map(group => {
+              const groupItems = sortedItems.filter(i => i.status === group.status)
+              if (groupItems.length === 0) return null
+              return (
+                <div key={group.status}>
+                  <div className="flex items-center gap-2 px-4 py-2 bg-tv-bg-deep">
+                    <div className={cn('w-1.5 h-1.5 rounded-full shrink-0', group.dot)} />
+                    <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">{group.label}</span>
+                    <span className="font-mono text-[8px] text-tv-text-subtle">({groupItems.length})</span>
+                  </div>
+                  {groupItems.map(item => {
+                    const finding = getFindingById(item.findingId)
+                    if (!finding) return null
+                    const linkedRecs = getLinkedRecs(finding)
+                    const tlCls = TIMELINE_CLS[finding.timeline] ?? 'text-tv-text-secondary bg-tv-bg-raised border-tv-border'
+                    const isExpanded = expandedId === item.findingId
+
+                    return (
+                      <div
+                        key={item.findingId}
+                        className="border-b border-tv-border last:border-b-0"
+                        style={{ borderLeft: `3px solid ${finding.severity === 'CRITICAL' ? '#dc2626' : finding.severity === 'HIGH' ? '#ea580c' : finding.severity === 'MEDIUM' ? '#d97706' : '#16a34a'}` }}
+                      >
+                        {/* Compact header row */}
+                        <div
+                          className="px-3 py-2.5 flex items-start gap-2 cursor-pointer hover:bg-tv-bg-hover transition-colors"
+                          onClick={() => setExpandedId(isExpanded ? null : item.findingId)}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                              <span onClick={e => e.stopPropagation()}>
+                                <FindingIdBadge id={finding.id} onClick={() => dispatch({ type: 'SELECT_FINDING', id: finding.id })} />
+                              </span>
+                              <SeverityBadge severity={finding.severity} size="sm" />
+                              <PriorityBadge priority={finding.priority} />
+                              <span className={cn('text-[7px] font-bold font-mono border rounded-[2px] px-1 py-0.5', tlCls)}>{finding.timeline}</span>
+                            </div>
+                            <p className="text-[11px] font-semibold text-tv-text-primary leading-snug line-clamp-2">{finding.title}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_ACTION_PLAN', findingId: item.findingId }) }}
+                              className="text-tv-text-muted hover:text-[#ef4444] transition-colors text-[10px] p-0.5"
+                              title="Remove"
+                            >✕</button>
+                            <span className="text-tv-text-muted text-[9px]">{isExpanded ? '▲' : '▼'}</span>
+                          </div>
+                        </div>
+
+                        {/* Expanded detail */}
+                        {isExpanded && (
+                          <div className="px-3 pb-3 space-y-2.5 bg-tv-bg-deep border-t border-tv-border">
+                            <div className="grid grid-cols-2 gap-2 pt-2.5">
+                              {/* Status */}
+                              <div>
+                                <label className="block font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1">Status</label>
+                                <select
+                                  value={item.status}
+                                  onChange={e => dispatch({ type: 'UPDATE_ACTION_PLAN', findingId: item.findingId, patch: { status: e.target.value as ActionPlanItem['status'] } })}
+                                  className="w-full bg-tv-bg-base border border-tv-border rounded-[3px] text-[9px] px-2 py-1 outline-none"
+                                  style={{ color: STATUS_COLOR[item.status] }}
+                                >
+                                  {STATUS_OPTIONS.map(s => (
+                                    <option key={s} value={s} style={{ color: 'var(--tv-text-primary)', background: 'var(--tv-bg-panel)' }}>{s}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              {/* Assignee */}
+                              <div>
+                                <label className="block font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1">Assignee</label>
+                                <input
+                                  type="text"
+                                  value={item.assignee}
+                                  placeholder={finding.owner}
+                                  onChange={e => dispatch({ type: 'UPDATE_ACTION_PLAN', findingId: item.findingId, patch: { assignee: e.target.value } })}
+                                  className="w-full bg-tv-bg-base border border-tv-border rounded-[3px] text-[9px] text-tv-text-primary placeholder:text-tv-text-subtle px-2 py-1 outline-none focus:border-[#2563eb]"
+                                />
+                              </div>
+                              {/* Due date */}
+                              <div>
+                                <label className="block font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1">Due Date</label>
+                                <input
+                                  type="date"
+                                  value={item.dueDate}
+                                  onChange={e => dispatch({ type: 'UPDATE_ACTION_PLAN', findingId: item.findingId, patch: { dueDate: e.target.value } })}
+                                  className="w-full bg-tv-bg-base border border-tv-border rounded-[3px] text-[9px] text-tv-text-secondary px-2 py-1 outline-none focus:border-[#2563eb]"
+                                />
+                              </div>
+                              {/* Linked rec */}
+                              <div>
+                                <label className="block font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1">Linked Rec</label>
+                                {linkedRecs.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {linkedRecs.map(r => (
+                                      <button key={r.id} onClick={() => dispatch({ type: 'SET_REC_TAB', priority: r.priority })} className="font-mono text-[7px] text-[#3b82f6] bg-tv-accent-bg border border-tv-accent rounded-[2px] px-1 py-0.5 hover:bg-tv-accent-hover">{r.id}</button>
+                                    ))}
+                                  </div>
+                                ) : <span className="text-[8px] text-tv-text-subtle">None</span>}
+                              </div>
+                            </div>
+                            {/* Notes */}
+                            <div>
+                              <label className="block font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1">Notes</label>
+                              <textarea
+                                value={item.notes}
+                                onChange={e => dispatch({ type: 'UPDATE_ACTION_PLAN', findingId: item.findingId, patch: { notes: e.target.value } })}
+                                placeholder="Add notes, blockers…"
+                                rows={2}
+                                className="w-full bg-tv-bg-base border border-tv-border rounded-[3px] text-[9px] text-tv-text-primary placeholder:text-tv-text-subtle px-2 py-1.5 outline-none focus:border-[#2563eb] resize-none"
+                              />
+                            </div>
+                            {/* Mitigation steps */}
+                            {finding.mitigationSteps.length > 0 && (
+                              <div>
+                                <p className="font-mono text-[7px] text-tv-text-muted uppercase tracking-widest mb-1.5">Mitigation Steps</p>
+                                <ol className="space-y-1">
+                                  {finding.mitigationSteps.map((step, i) => (
+                                    <li key={i} className="flex gap-2 text-[9px] text-tv-text-secondary">
+                                      <span className="font-mono text-[7px] text-tv-text-muted flex-shrink-0 w-3.5 text-right mt-px">{i + 1}.</span>
+                                      <span className="leading-snug">{step}</span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Footer hint */}
+      <div className="px-4 py-2.5 border-t border-tv-border bg-tv-bg-deep shrink-0">
+        <p className="font-mono text-[8px] text-tv-text-subtle">
+          Generated · {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// ── Inline full-page section (kept for scroll anchor) ─────────────────────────
 export function ActionPlanSection() {
   const { actionPlan } = useDashboard()
   const dispatch = useDispatch()
