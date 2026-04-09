@@ -3,6 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── Tailwind color token registration ─────────────────────────────── */
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -40,16 +41,45 @@
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  /* ── ThreatVision structural color tokens ─────────────────── */
+  --color-tv-bg-deep:          var(--tv-bg-deep);
+  --color-tv-bg-base:          var(--tv-bg-base);
+  --color-tv-bg-panel:         var(--tv-bg-panel);
+  --color-tv-bg-raised:        var(--tv-bg-raised);
+  --color-tv-bg-hover:         var(--tv-bg-hover);
+  --color-tv-border:           var(--tv-border);
+  --color-tv-border-med:       var(--tv-border-med);
+  --color-tv-border-strong:    var(--tv-border-strong);
+  --color-tv-text-primary:     var(--tv-text-primary);
+  --color-tv-text-secondary:   var(--tv-text-secondary);
+  --color-tv-text-muted:       var(--tv-text-muted);
+  --color-tv-text-subtle:      var(--tv-text-subtle);
+  /* severity badge backgrounds */
+  --color-tv-sev-crit-bg:      var(--tv-sev-crit-bg);
+  --color-tv-sev-high-bg:      var(--tv-sev-high-bg);
+  --color-tv-sev-med-bg:       var(--tv-sev-med-bg);
+  --color-tv-sev-low-bg:       var(--tv-sev-low-bg);
+  --color-tv-sev-crit-dark:    var(--tv-sev-crit-dark);
+  --color-tv-sev-high-dark:    var(--tv-sev-high-dark);
+  --color-tv-sev-med-dark:     var(--tv-sev-med-dark);
+  /* accent blue */
+  --color-tv-accent-bg:        var(--tv-accent-bg);
+  --color-tv-accent:           var(--tv-accent);
+  --color-tv-accent-text:      var(--tv-accent-text);
+  --color-tv-accent-hover:     var(--tv-accent-hover);
+  /* modal */
+  --color-tv-bg-modal:         var(--tv-bg-modal);
+  --color-tv-bg-modal-hdr:     var(--tv-bg-modal-hdr);
 }
 
-/* LIGHT MODE - Default theme with placeholder values */
+/* ── LIGHT MODE (default) ─────────────────────────────────────────── */
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
+  --button-outline: rgba(0,0,0,.10);
+  --badge-outline: rgba(0,0,0,.05);
   --opaque-button-border-intensity: -8;
-
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --elevate-1: rgba(0,0,0,.03);
+  --elevate-2: rgba(0,0,0,.08);
 
   --background: 0 0% 100%;
   --foreground: 240 10% 3.9%;
@@ -89,16 +119,45 @@
   --font-mono: Menlo, monospace;
   --radius: .5rem;
   --spacing: 0.25rem;
+
+  /* ── ThreatVision light palette ─────────────────────────── */
+  --tv-bg-deep:        #eef2f8;
+  --tv-bg-base:        #ffffff;
+  --tv-bg-panel:       #f7f9fc;
+  --tv-bg-raised:      #edf1f7;
+  --tv-bg-hover:       #e3eaf5;
+  --tv-border:         #cfd8e8;
+  --tv-border-med:     #b5c2d8;
+  --tv-border-strong:  #8898ba;
+  --tv-text-primary:   #0f172a;
+  --tv-text-secondary: #2c3e5c;
+  --tv-text-muted:     #5e739a;
+  --tv-text-subtle:    #8898ba;
+  /* severity badge backgrounds – light tints */
+  --tv-sev-crit-bg:    #fef2f2;
+  --tv-sev-high-bg:    #fff7ed;
+  --tv-sev-med-bg:     #fffbeb;
+  --tv-sev-low-bg:     #f0fdf4;
+  --tv-sev-crit-dark:  #fee2e2;
+  --tv-sev-high-dark:  #fed7aa;
+  --tv-sev-med-dark:   #fde68a;
+  /* accent blue – light mode reads well on white */
+  --tv-accent-bg:      #eff6ff;
+  --tv-accent:         #bfdbfe;
+  --tv-accent-text:    #1d4ed8;
+  --tv-accent-hover:   #dbeafe;
+  /* modal / overlay */
+  --tv-bg-modal:       #ffffff;
+  --tv-bg-modal-hdr:   #f1f5f9;
 }
 
-/* DARK MODE */
+/* ── DARK MODE ─────────────────────────────────────────────────────── */
 .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+  --button-outline: rgba(255,255,255,.10);
+  --badge-outline: rgba(255,255,255,.05);
   --opaque-button-border-intensity: 9;
-
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
+  --elevate-1: rgba(255,255,255,.04);
+  --elevate-2: rgba(255,255,255,.09);
 
   --background: 240 10% 3.9%;
   --foreground: 0 0% 98%;
@@ -132,6 +191,36 @@
   --sidebar-accent-foreground: 240 4.8% 95.9%;
   --sidebar-border: 240 3.7% 15.9%;
   --sidebar-ring: 240 4.9% 83.9%;
+
+  /* ── ThreatVision dark palette ──────────────────────────── */
+  --tv-bg-deep:        #080d1a;
+  --tv-bg-base:        #0a1020;
+  --tv-bg-panel:       #0d1424;
+  --tv-bg-raised:      #111b2e;
+  --tv-bg-hover:       #162038;
+  --tv-border:         #1c2d47;
+  --tv-border-med:     #243552;
+  --tv-border-strong:  #2d4268;
+  --tv-text-primary:   #f0f4ff;
+  --tv-text-secondary: #8fa3c8;
+  --tv-text-muted:     #4f6a96;
+  --tv-text-subtle:    #2d4268;
+  /* severity badge backgrounds – dark */
+  --tv-sev-crit-bg:    #1f0a0d;
+  --tv-sev-high-bg:    #1c1002;
+  --tv-sev-med-bg:     #1a1408;
+  --tv-sev-low-bg:     #03160a;
+  --tv-sev-crit-dark:  #3f0d12;
+  --tv-sev-high-dark:  #3a1f08;
+  --tv-sev-med-dark:   #35280c;
+  /* accent blue – dark mode */
+  --tv-accent-bg:      #0a1a3a;
+  --tv-accent:         #1e4da6;
+  --tv-accent-text:    #93c5fd;
+  --tv-accent-hover:   #0f2654;
+  /* modal / overlay */
+  --tv-bg-modal:       #1a2540;
+  --tv-bg-modal-hdr:   #1a2540;
 }
 
 @layer base {
@@ -144,12 +233,9 @@
 }
 
 @layer utilities {
-  /* Hide ugly search cancel button in Chrome */
   input[type="search"]::-webkit-search-cancel-button {
     @apply hidden;
   }
-
-  /* Placeholder styling for contentEditable div */
   [contenteditable][data-placeholder]:empty::before {
     content: attr(data-placeholder);
     color: hsl(var(--muted-foreground));

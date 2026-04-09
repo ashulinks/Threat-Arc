@@ -33,9 +33,9 @@ interface PriorityBadgeProps {
 
 export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
   const colors: Record<Priority, string> = {
-    P0: 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
-    P1: 'text-[#f97316] bg-[#1c1002] border-[#7c2d12]',
-    P2: 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]',
+    P0: 'text-[#ef4444] bg-tv-sev-crit-bg border-[#7f1d1d]',
+    P1: 'text-[#f97316] bg-tv-sev-high-bg border-[#7c2d12]',
+    P2: 'text-[#f59e0b] bg-tv-sev-med-bg border-[#78350f]',
   }
   return (
     <span className={cn(
@@ -61,8 +61,8 @@ export function FindingIdBadge({ id, onClick, className }: FindingIdBadgeProps) 
       onClick={onClick}
       className={cn(
         'inline-flex items-center font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-[2px]',
-        'text-[#93c5fd] bg-[#0a1a3a] border border-[#1e4da6]',
-        onClick && 'cursor-pointer hover:bg-[#0f2654] transition-colors',
+        'text-tv-accent-text bg-tv-accent-bg border border-tv-accent',
+        onClick && 'cursor-pointer hover:bg-tv-accent-hover transition-colors',
         className
       )}
     >
@@ -81,7 +81,7 @@ export function TechniqueBadge({ id, className }: TechniqueBadgeProps) {
   return (
     <span className={cn(
       'inline-flex items-center font-mono text-[9px] px-1.5 py-0.5 rounded-[2px]',
-      'text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47]',
+      'text-tv-text-muted bg-tv-bg-base border border-tv-border',
       className
     )}>
       {id}
@@ -114,11 +114,11 @@ interface EvidenceBlockProps {
 
 export function EvidenceBlock({ quote, sourceDoc, className }: EvidenceBlockProps) {
   return (
-    <div className={cn('bg-[#0a1020] border border-[#1c2d47] rounded-[3px] p-3', className)}>
-      <p className="text-[11px] italic text-[#8fa3c8] leading-relaxed border-l-2 border-[#2563eb] pl-2">
+    <div className={cn('bg-tv-bg-base border border-tv-border rounded-[3px] p-3', className)}>
+      <p className="text-[11px] italic text-tv-text-secondary leading-relaxed border-l-2 border-[#2563eb] pl-2">
         "{quote}"
       </p>
-      <span className="inline-flex mt-2 font-mono text-[9px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+      <span className="inline-flex mt-2 font-mono text-[9px] text-tv-text-muted bg-tv-bg-base border border-tv-border rounded-[2px] px-1.5 py-0.5">
         {sourceDoc}
       </span>
     </div>
@@ -138,7 +138,7 @@ export function ProgressBar({ value, max, severity = 'OK', height = 4, className
   const t = getSeverityTokens(severity)
   const pct = Math.round((value / max) * 100)
   return (
-    <div className={cn('bg-[#162038] rounded-none overflow-hidden', className)} style={{ height }}>
+    <div className={cn('bg-tv-bg-hover rounded-none overflow-hidden', className)} style={{ height }}>
       <div className={cn('h-full rounded-none transition-all', t.bar)} style={{ width: `${pct}%` }} />
     </div>
   )
@@ -163,7 +163,7 @@ export function ScoreDisplay({ likelihood, impact, className }: ScoreDisplayProp
       <span className={cn('font-mono font-bold text-[12px]', color)}>
         {likelihood}×{impact}={score}
       </span>
-      <span className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">Risk Score</span>
+      <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Risk Score</span>
     </div>
   )
 }
@@ -181,12 +181,12 @@ export function SectionHeading({ number, title, subtitle, children, className }:
   return (
     <div className={cn('flex items-center justify-between mb-5', className)}>
       <div className="flex items-center gap-3">
-        <span className="font-mono text-[10px] text-[#4f6a96] bg-[#111b2e] border border-[#1c2d47] rounded-[3px] px-2 py-1 tracking-widest uppercase">
+        <span className="font-mono text-[10px] text-tv-text-muted bg-tv-bg-raised border border-tv-border rounded-[3px] px-2 py-1 tracking-widest uppercase">
           {String(number).padStart(2, '0')}
         </span>
         <div>
-          <h2 className="text-[18px] font-bold text-[#f0f4ff] tracking-tight leading-none">{title}</h2>
-          {subtitle && <p className="text-[11px] text-[#4f6a96] mt-0.5">{subtitle}</p>}
+          <h2 className="text-[18px] font-bold text-tv-text-primary tracking-tight leading-none">{title}</h2>
+          {subtitle && <p className="text-[11px] text-tv-text-muted mt-0.5">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -202,15 +202,15 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
   const colors: Record<string, string> = {
-    'Open': 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
-    'In Progress': 'text-[#3b82f6] bg-[#0a1a3a] border-[#1e4da6]',
-    'Complete': 'text-[#22c55e] bg-[#03160a] border-[#14532d]',
-    'Deferred': 'text-[#4f6a96] bg-[#111b2e] border-[#1c2d47]',
+    'Open': 'text-[#ef4444] bg-tv-sev-crit-bg border-[#7f1d1d]',
+    'In Progress': 'text-[#3b82f6] bg-tv-accent-bg border-tv-accent',
+    'Complete': 'text-[#22c55e] bg-tv-sev-low-bg border-[#14532d]',
+    'Deferred': 'text-tv-text-muted bg-tv-bg-raised border-tv-border',
   }
   return (
     <span className={cn(
       'inline-flex items-center text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-[2px] border',
-      colors[status] || 'text-[#8fa3c8] bg-[#111b2e] border-[#1c2d47]',
+      colors[status] || 'text-tv-text-secondary bg-tv-bg-raised border-tv-border',
       className
     )}>
       {status}
@@ -234,7 +234,7 @@ export function ComplianceStatusBadge({ status, className }: ComplianceStatusBad
     'IMPLEMENTED': 'text-[#22c55e]',
   }
   return (
-    <span className={cn('text-[10px] font-bold uppercase tracking-wider', colors[status] || 'text-[#8fa3c8]', className)}>
+    <span className={cn('text-[10px] font-bold uppercase tracking-wider', colors[status] || 'text-tv-text-secondary', className)}>
       {status}
     </span>
   )
@@ -246,10 +246,10 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return <div className={cn('animate-pulse bg-[#111b2e] rounded-[3px]', className)} />
+  return <div className={cn('animate-pulse bg-tv-bg-raised rounded-[3px]', className)} />
 }
 
 // ── Divider ─────────────────────────────────────────────
 export function Divider({ className }: { className?: string }) {
-  return <div className={cn('border-t border-[#1c2d47] my-6', className)} />
+  return <div className={cn('border-t border-tv-border my-6', className)} />
 }

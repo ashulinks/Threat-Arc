@@ -76,20 +76,20 @@ export function GlobalSearch() {
 
   return (
     <div className="fixed inset-0 z-[500] flex items-start justify-center pt-[80px]">
-      <div className="absolute inset-0 bg-[#050810]/80" onClick={() => dispatch({ type: 'CLOSE_SEARCH' })} />
-      <div className="relative w-full max-w-[600px] mx-4 bg-[#1a2540] border border-[#243552] rounded-lg shadow-2xl overflow-hidden">
+      <div className="absolute inset-0 bg-black/60" onClick={() => dispatch({ type: 'CLOSE_SEARCH' })} />
+      <div className="relative w-full max-w-[600px] mx-4 bg-tv-bg-modal border border-tv-border-med rounded-lg shadow-2xl overflow-hidden">
         {/* Input */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#1c2d47]">
-          <span className="text-[#4f6a96] text-[14px]">⌕</span>
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-tv-border">
+          <span className="text-tv-text-muted text-[14px]">⌕</span>
           <input
             autoFocus
             type="text"
             placeholder="Search findings, owners, tactics, techniques, recommendations…"
             value={searchQuery}
             onChange={e => dispatch({ type: 'SET_SEARCH_QUERY', query: e.target.value })}
-            className="flex-1 bg-transparent text-[13px] text-[#f0f4ff] placeholder:text-[#4f6a96] outline-none"
+            className="flex-1 bg-transparent text-[13px] text-tv-text-primary placeholder:text-tv-text-muted outline-none"
           />
-          <span className="font-mono text-[9px] text-[#4f6a96] bg-[#111b2e] border border-[#1c2d47] rounded px-1 py-0.5">ESC</span>
+          <span className="font-mono text-[9px] text-tv-text-muted bg-tv-bg-raised border border-tv-border rounded px-1 py-0.5">ESC</span>
         </div>
 
         {/* Results */}
@@ -101,16 +101,16 @@ export function GlobalSearch() {
                 onClick={() => handleSelect(r)}
                 onMouseEnter={() => setSelected(i)}
                 className={cn(
-                  'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors border-b border-[#1c2d47] last:border-0',
-                  selected === i ? 'bg-[#162038]' : 'hover:bg-[#111b2e]'
+                  'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors border-b border-tv-border last:border-0',
+                  selected === i ? 'bg-tv-bg-hover' : 'hover:bg-tv-bg-raised'
                 )}
               >
-                <span className="text-[12px] text-[#4f6a96] w-4 flex-shrink-0">{TYPE_ICON[r.type]}</span>
+                <span className="text-[12px] text-tv-text-muted w-4 flex-shrink-0">{TYPE_ICON[r.type]}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] text-[#f0f4ff] truncate">{r.label}</p>
-                  <p className="text-[10px] text-[#4f6a96] truncate">{r.subtitle}</p>
+                  <p className="text-[12px] text-tv-text-primary truncate">{r.label}</p>
+                  <p className="text-[10px] text-tv-text-muted truncate">{r.subtitle}</p>
                 </div>
-                <span className="font-mono text-[9px] text-[#4f6a96] bg-[#111b2e] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5 flex-shrink-0">
+                <span className="font-mono text-[9px] text-tv-text-muted bg-tv-bg-raised border border-tv-border rounded-[2px] px-1.5 py-0.5 flex-shrink-0">
                   {TYPE_LABEL[r.type]}
                 </span>
               </button>
@@ -120,19 +120,19 @@ export function GlobalSearch() {
 
         {searchQuery.length >= 2 && results.length === 0 && (
           <div className="px-4 py-8 text-center">
-            <p className="text-[12px] text-[#4f6a96]">No results for "{searchQuery}"</p>
+            <p className="text-[12px] text-tv-text-muted">No results for "{searchQuery}"</p>
           </div>
         )}
 
         {searchQuery.length === 0 && (
           <div className="px-4 py-4">
-            <p className="text-[10px] text-[#4f6a96] font-mono uppercase tracking-widest mb-2">Quick access</p>
+            <p className="text-[10px] text-tv-text-muted font-mono uppercase tracking-widest mb-2">Quick access</p>
             <div className="flex flex-wrap gap-1.5">
               {['Prompt Injection', 'Financial Fraud', 'RLHF', 'SendGrid', 'Security Team'].map(hint => (
                 <button
                   key={hint}
                   onClick={() => dispatch({ type: 'SET_SEARCH_QUERY', query: hint })}
-                  className="text-[10px] text-[#8fa3c8] bg-[#111b2e] border border-[#1c2d47] rounded-[3px] px-2 py-1 hover:border-[#243552] transition-colors"
+                  className="text-[10px] text-tv-text-secondary bg-tv-bg-raised border border-tv-border rounded-[3px] px-2 py-1 hover:border-tv-border-med transition-colors"
                 >
                   {hint}
                 </button>

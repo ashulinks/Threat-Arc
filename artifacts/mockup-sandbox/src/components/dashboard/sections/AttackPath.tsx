@@ -48,15 +48,15 @@ const PHASE_LABELS: Record<string, string[]> = {
 type NodeCfg = { borderColor: string; bg: string; typeLabel: string; icon: string }
 
 const NODE_CFG: Record<NodeType, NodeCfg> = {
-  entry:       { borderColor: '#1d4ed8', bg: '#060e20', typeLabel: 'Entry',       icon: '→'  },
-  vector:      { borderColor: '#ea580c', bg: '#160c01', typeLabel: 'Vector',      icon: '⚡' },
-  delivery:    { borderColor: '#d97706', bg: '#150f00', typeLabel: 'Delivery',    icon: '▷'  },
-  compromised: { borderColor: '#dc2626', bg: '#1a0404', typeLabel: 'Compromised', icon: '✦'  },
-  technique:   { borderColor: '#7c3aed', bg: '#0f0720', typeLabel: 'Technique',   icon: '⊛'  },
-  persistence: { borderColor: '#d97706', bg: '#150f00', typeLabel: 'Persistence', icon: '⊙'  },
-  target:      { borderColor: '#dc2626', bg: '#1f0505', typeLabel: 'Target',      icon: '◉'  },
-  impact:      { borderColor: '#ef4444', bg: '#220000', typeLabel: 'Impact',      icon: '!!'  },
-  cover:       { borderColor: '#374151', bg: '#0d1218', typeLabel: 'Cover',       icon: '◌'  },
+  entry:       { borderColor: '#1d4ed8', bg: 'var(--tv-accent-bg)',    typeLabel: 'Entry',       icon: '→'  },
+  vector:      { borderColor: '#ea580c', bg: 'var(--tv-sev-high-bg)',  typeLabel: 'Vector',      icon: '⚡' },
+  delivery:    { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Delivery',    icon: '▷'  },
+  compromised: { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Compromised', icon: '✦'  },
+  technique:   { borderColor: '#7c3aed', bg: 'var(--tv-accent-bg)',    typeLabel: 'Technique',   icon: '⊛'  },
+  persistence: { borderColor: '#d97706', bg: 'var(--tv-sev-med-bg)',   typeLabel: 'Persistence', icon: '⊙'  },
+  target:      { borderColor: '#dc2626', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Target',      icon: '◉'  },
+  impact:      { borderColor: '#ef4444', bg: 'var(--tv-sev-crit-bg)',  typeLabel: 'Impact',      icon: '!!'  },
+  cover:       { borderColor: '#374151', bg: 'var(--tv-bg-raised)',    typeLabel: 'Cover',       icon: '◌'  },
 }
 
 // ── Position calculations ─────────────────────────────────────────
@@ -115,7 +115,7 @@ function edgeColor(style: string): string {
   if (style === 'critical')        return '#dc2626'
   if (style === 'high')            return '#ea580c'
   if (style === 'critical-dashed') return '#dc2626'
-  return '#2d4268'
+  return 'var(--tv-border-strong)'
 }
 
 function edgeIsDashed(style: string): boolean {
@@ -144,7 +144,7 @@ function NodeCard({
 
   const labelColor = node.type === 'impact' || node.type === 'target' ? sevT.textBright
     : node.type === 'entry' ? '#93c5fd'
-    : '#f0f4ff'
+    : 'var(--tv-text-primary)'
 
   return (
     <div
@@ -190,7 +190,7 @@ function NodeCard({
         {/* Footer */}
         <div className="flex items-center justify-between gap-1">
           {node.mitreTech ? (
-            <span className="font-mono text-[8px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1 py-0.5">
+            <span className="font-mono text-[8px] text-tv-text-muted bg-tv-bg-base border border-tv-border rounded-[2px] px-1 py-0.5">
               {node.mitreTech}
             </span>
           ) : <span />}
@@ -217,10 +217,10 @@ function EvidencePanel({
     return (
       <div className="space-y-3">
         {/* Scenario summary */}
-        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-2">Scenario</p>
-          <p className="text-[13px] font-bold text-[#f0f4ff] mb-1.5 leading-snug">{scenario.label}</p>
-          <p className="text-[10px] text-[#8fa3c8] mb-3 leading-relaxed">{scenario.subtitle}</p>
+        <div className="bg-tv-bg-panel border border-tv-border rounded-md p-4">
+          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-2">Scenario</p>
+          <p className="text-[13px] font-bold text-tv-text-primary mb-1.5 leading-snug">{scenario.label}</p>
+          <p className="text-[10px] text-tv-text-secondary mb-3 leading-relaxed">{scenario.subtitle}</p>
           <div className="flex items-center justify-between">
             <SeverityBadge severity={scenario.severity} />
             <span className="font-mono text-[11px] text-[#ef4444] font-bold">
@@ -230,8 +230,8 @@ function EvidencePanel({
         </div>
 
         {/* Node legend */}
-        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-3">Node Type Legend</p>
+        <div className="bg-tv-bg-panel border border-tv-border rounded-md p-4">
+          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-3">Node Type Legend</p>
           <div className="space-y-2">
             {(Object.entries(NODE_CFG) as [NodeType, NodeCfg][]).map(([type, cfg]) => (
               <div key={type} className="flex items-center gap-2">
@@ -242,24 +242,24 @@ function EvidencePanel({
                     border: `1.5px solid ${cfg.borderColor}`,
                   }}
                 />
-                <span className="text-[9px] text-[#8fa3c8]">{cfg.typeLabel}</span>
+                <span className="text-[9px] text-tv-text-secondary">{cfg.typeLabel}</span>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[9px] text-[#4f6a96] italic">
+          <p className="mt-3 text-[9px] text-tv-text-muted italic">
             Click any node to inspect evidence, MITRE mapping, and business impact.
           </p>
         </div>
 
         {/* Path key */}
-        <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md p-4">
-          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest mb-3">Path Key</p>
+        <div className="bg-tv-bg-panel border border-tv-border rounded-md p-4">
+          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest mb-3">Path Key</p>
           <div className="space-y-2">
             {[
               { color: '#dc2626', label: 'Primary critical path', dashed: false },
               { color: '#ea580c', label: 'High-risk step',        dashed: false },
               { color: '#dc2626', label: 'Critical + persistence', dashed: true },
-              { color: '#2d4268', label: 'Lateral / secondary',   dashed: true },
+              { color: 'var(--tv-border-strong)', label: 'Lateral / secondary',   dashed: true },
             ].map(item => (
               <div key={item.label} className="flex items-center gap-2">
                 <svg width="28" height="8" className="shrink-0">
@@ -270,7 +270,7 @@ function EvidencePanel({
                     strokeDasharray={item.dashed ? '4 2' : undefined}
                   />
                 </svg>
-                <span className="text-[9px] text-[#8fa3c8]">{item.label}</span>
+                <span className="text-[9px] text-tv-text-secondary">{item.label}</span>
               </div>
             ))}
           </div>
@@ -286,11 +286,11 @@ function EvidencePanel({
 
   return (
     <div
-      className="bg-[#0a1020] border rounded-md overflow-hidden"
+      className="bg-tv-bg-base border rounded-md overflow-hidden"
       style={{ borderColor: `${cfg.borderColor}55` }}
     >
       {/* Header */}
-      <div className="flex items-start justify-between p-4 border-b border-[#1c2d47]">
+      <div className="flex items-start justify-between p-4 border-b border-tv-border">
         <div className="flex-1 min-w-0 pr-2">
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <span
@@ -305,16 +305,16 @@ function EvidencePanel({
             </span>
             <SeverityBadge severity={safeSev} size="sm" />
           </div>
-          <p className="text-[13px] font-bold text-[#f0f4ff] leading-snug mb-1">{selectedNode.label}</p>
+          <p className="text-[13px] font-bold text-tv-text-primary leading-snug mb-1">{selectedNode.label}</p>
           {selectedNode.mitreTech && (
-            <span className="inline-flex font-mono text-[9px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+            <span className="inline-flex font-mono text-[9px] text-tv-text-muted bg-tv-bg-base border border-tv-border rounded-[2px] px-1.5 py-0.5">
               {selectedNode.mitreTech}
             </span>
           )}
         </div>
         <button
           onClick={onClose}
-          className="text-[#4f6a96] hover:text-[#f0f4ff] text-[12px] shrink-0 transition-colors mt-0.5"
+          className="text-tv-text-muted hover:text-tv-text-primary text-[12px] shrink-0 transition-colors mt-0.5"
         >
           ✕
         </button>
@@ -323,15 +323,15 @@ function EvidencePanel({
       {/* Evidence */}
       <div className="p-4 space-y-4">
         <div>
-          <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-wider mb-1.5">
+          <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-wider mb-1.5">
             Supporting Evidence
           </p>
-          <div className="bg-[#060c18] border border-[#1c2d47] rounded-[3px] p-3">
-            <p className="text-[10px] italic text-[#8fa3c8] leading-relaxed border-l-2 border-[#2563eb] pl-2.5">
+          <div className="bg-tv-bg-panel border border-tv-border rounded-[3px] p-3">
+            <p className="text-[10px] italic text-tv-text-secondary leading-relaxed border-l-2 border-[#2563eb] pl-2.5">
               "{selectedNode.evidence}"
             </p>
             {selectedNode.sourceDoc && (
-              <span className="inline-flex mt-2 font-mono text-[8px] text-[#4f6a96] bg-[#0a1020] border border-[#1c2d47] rounded-[2px] px-1.5 py-0.5">
+              <span className="inline-flex mt-2 font-mono text-[8px] text-tv-text-muted bg-tv-bg-base border border-tv-border rounded-[2px] px-1.5 py-0.5">
                 {selectedNode.sourceDoc}
               </span>
             )}
@@ -340,16 +340,16 @@ function EvidencePanel({
 
         {selectedNode.impact && (
           <div>
-            <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-wider mb-1.5">
+            <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-wider mb-1.5">
               Business Impact
             </p>
-            <p className="text-[10px] text-[#8fa3c8] leading-relaxed">{selectedNode.impact}</p>
+            <p className="text-[10px] text-tv-text-secondary leading-relaxed">{selectedNode.impact}</p>
           </div>
         )}
 
         <button
           onClick={() => onDrillFinding(selectedNode.id)}
-          className="block text-[10px] text-[#3b82f6] hover:text-[#93c5fd] font-medium transition-colors"
+          className="block text-[10px] text-[#3b82f6] hover:text-tv-accent-text font-medium transition-colors"
         >
           View linked finding →
         </button>
@@ -389,7 +389,7 @@ export function AttackPathSection() {
   const MARKERS = [
     { id: 'arr-crit', fill: '#dc2626' },
     { id: 'arr-high', fill: '#ea580c' },
-    { id: 'arr-dim',  fill: '#2d4268' },
+    { id: 'arr-dim',  fill: 'var(--tv-border-strong)' },
   ]
 
   function markerId(style: string): string {
@@ -415,8 +415,8 @@ export function AttackPathSection() {
             className={cn(
               'flex items-center gap-2 px-3 py-2 rounded-[3px] border text-[11px] font-medium transition-all',
               activeScenarioIdx === i
-                ? 'bg-[#0a1a3a] border-[#1e4da6] text-[#93c5fd]'
-                : 'bg-[#111b2e] border-[#1c2d47] text-[#4f6a96] hover:border-[#243552] hover:text-[#8fa3c8]'
+                ? 'bg-tv-accent-bg border-tv-accent text-tv-accent-text'
+                : 'bg-tv-bg-raised border-tv-border text-tv-text-muted hover:border-tv-border-med hover:text-tv-text-secondary'
             )}
           >
             <SeverityBadge severity={s.severity} size="sm" />
@@ -429,11 +429,11 @@ export function AttackPathSection() {
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
 
         {/* ── Canvas ───────────────────────────────────────── */}
-        <div className="bg-[#050810] border border-[#1c2d47] rounded-md overflow-hidden">
+        <div className="bg-tv-bg-deep border border-tv-border rounded-md overflow-hidden">
 
           {/* Tab bar (if multiple paths) */}
           {scenario.tabs.length > 1 && (
-            <div className="flex border-b border-[#1c2d47]">
+            <div className="flex border-b border-tv-border">
               {scenario.tabs.map((t, i) => (
                 <button
                   key={t.id}
@@ -441,8 +441,8 @@ export function AttackPathSection() {
                   className={cn(
                     'px-4 py-2 text-[10px] font-medium border-b-2 whitespace-nowrap transition-all',
                     activeTabIdx === i
-                      ? 'border-[#2563eb] text-[#f0f4ff] bg-[#070f20]'
-                      : 'border-transparent text-[#4f6a96] hover:text-[#8fa3c8]'
+                      ? 'border-[#2563eb] text-tv-text-primary bg-tv-accent-bg'
+                      : 'border-transparent text-tv-text-muted hover:text-tv-text-secondary'
                   )}
                 >
                   {t.label}
@@ -462,7 +462,7 @@ export function AttackPathSection() {
                   className="absolute flex items-center"
                   style={{ left: i * COL_GAP, top: 0, width: NW, height: PHASE_H }}
                 >
-                  <span className="font-mono text-[8px] text-[#2d4268] uppercase tracking-widest truncate">
+                  <span className="font-mono text-[8px] text-tv-text-subtle uppercase tracking-widest truncate">
                     {phase}
                   </span>
                 </div>
@@ -470,7 +470,7 @@ export function AttackPathSection() {
 
               {/* Phase separator */}
               <div
-                className="absolute border-b border-[#1c2d47]"
+                className="absolute border-b border-tv-border"
                 style={{ left: 0, top: PHASE_H, width: '100%', height: 1 }}
               />
 
@@ -536,13 +536,13 @@ export function AttackPathSection() {
           </div>
 
           {/* Bottom info strip */}
-          <div className="border-t border-[#1c2d47] px-4 py-2.5 flex items-center gap-4 flex-wrap justify-between">
+          <div className="border-t border-tv-border px-4 py-2.5 flex items-center gap-4 flex-wrap justify-between">
             <div className="flex items-center gap-4 flex-wrap">
               {[
                 { color: '#dc2626', label: 'Critical path', dashed: false },
                 { color: '#ea580c', label: 'High-risk step', dashed: false },
                 { color: '#dc2626', label: 'Critical + persistence', dashed: true },
-                { color: '#2d4268', label: 'Lateral / secondary', dashed: true },
+                { color: 'var(--tv-border-strong)', label: 'Lateral / secondary', dashed: true },
               ].map(item => (
                 <div key={item.label} className="flex items-center gap-1.5">
                   <svg width="24" height="8" className="shrink-0">
@@ -553,18 +553,18 @@ export function AttackPathSection() {
                       strokeDasharray={item.dashed ? '4 2' : undefined}
                     />
                   </svg>
-                  <span className="text-[9px] text-[#4f6a96]">{item.label}</span>
+                  <span className="text-[9px] text-tv-text-muted">{item.label}</span>
                 </div>
               ))}
             </div>
             {/* Scenario 1 timeline hint */}
             {tab.id === 'ap1' && (
-              <p className="font-mono text-[8px] text-[#4f6a96]">
+              <p className="font-mono text-[8px] text-tv-text-muted">
                 T+0s: Email received &nbsp;→&nbsp; T+30s: Injection executes &nbsp;→&nbsp; T+120s: Fraud complete
               </p>
             )}
             {tab.id === 'ap2' && (
-              <p className="font-mono text-[8px] text-[#4f6a96]">
+              <p className="font-mono text-[8px] text-tv-text-muted">
                 Single compromised agent → 150+ agent blast radius via gRPC mTLS
               </p>
             )}

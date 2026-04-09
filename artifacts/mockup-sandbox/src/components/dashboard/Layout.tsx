@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { useDashboard, useDispatch } from '../../store/DashboardStore'
 import { SeverityBadge } from './Primitives'
@@ -17,6 +17,56 @@ const NAV_ITEMS = [
   { id: 'action-plan',      label: 'Action Plan',           icon: '☑' },
 ]
 
+// ── Theme management ─────────────────────────────────────────────────
+function initTheme(): boolean {
+  try {
+    const stored = localStorage.getItem('tv-theme')
+    if (stored === 'dark') return true
+    // default = light
+    return false
+  } catch { return false }
+}
+
+function applyTheme(dark: boolean) {
+  if (dark) {
+    document.documentElement.classList.add('dark')
+  } else {
+    document.documentElement.classList.remove('dark')
+  }
+  try { localStorage.setItem('tv-theme', dark ? 'dark' : 'light') } catch { /* */ }
+}
+
+// ── ThemeToggle ─────────────────────────────────────────────────────
+function ThemeToggle() {
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    const dark = initTheme()
+    setIsDark(dark)
+    applyTheme(dark)
+  }, [])
+
+  function toggle() {
+    const next = !isDark
+    setIsDark(next)
+    applyTheme(next)
+  }
+
+  return (
+    <button
+      onClick={toggle}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className={cn(
+        'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] border text-[10px] font-semibold transition-all',
+        'bg-tv-bg-raised border-tv-border text-tv-text-muted hover:border-tv-border-med hover:text-tv-text-secondary'
+      )}
+    >
+      <span className="text-[11px]">{isDark ? '☀' : '☾'}</span>
+      <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
+    </button>
+  )
+}
+
 // ── TopBar ─────────────────────────────────────────────────────
 export function TopBar() {
   const { mode, actionPlan } = useDashboard()
@@ -24,23 +74,23 @@ export function TopBar() {
   const planCount = Object.keys(actionPlan).length
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-5 bg-[#0d1424] border-b border-[#1c2d47]">
+    <header className="fixed top-0 left-0 right-0 h-12 z-[300] flex items-center justify-between px-5 bg-tv-bg-panel border-b border-tv-border">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 bg-[#2563eb] rounded-[3px] flex items-center justify-center">
             <span className="text-white text-[10px] font-bold">A</span>
           </div>
-          <span className="font-bold text-[13px] text-[#f0f4ff] tracking-tight">ThreatVision</span>
-          <span className="text-[10px] text-[#4f6a96] font-mono hidden sm:block">by AIOP</span>
+          <span className="font-bold text-[13px] text-tv-text-primary tracking-tight">ThreatVision</span>
+          <span className="text-[10px] text-tv-text-muted font-mono hidden sm:block">by AIOP</span>
         </div>
-        <div className="h-4 w-px bg-[#1c2d47]" />
+        <div className="h-4 w-px bg-tv-border" />
         <SeverityBadge severity="CRITICAL" />
-        <span className="text-[10px] text-[#4f6a96] font-mono hidden md:block">v1.0 · Feb–Mar 2026</span>
+        <span className="text-[10px] text-tv-text-muted font-mono hidden md:block">v1.0 · Feb–Mar 2026</span>
       </div>
 
       <div className="flex items-center gap-2">
         {/* Mode toggle */}
-        <div className="flex items-center bg-[#111b2e] border border-[#1c2d47] rounded-[3px] p-0.5">
+        <div className="flex items-center bg-tv-bg-raised border border-tv-border rounded-[3px] p-0.5">
           {(['executive', 'analyst'] as const).map(m => (
             <button
               key={m}
@@ -48,8 +98,8 @@ export function TopBar() {
               className={cn(
                 'px-3 py-1 rounded-[2px] text-[10px] font-semibold uppercase tracking-wider transition-all',
                 mode === m
-                  ? 'bg-[#162038] text-[#f0f4ff]'
-                  : 'text-[#4f6a96] hover:text-[#8fa3c8]'
+                  ? 'bg-tv-bg-hover text-tv-text-primary'
+                  : 'text-tv-text-muted hover:text-tv-text-secondary'
               )}
             >
               {m}
@@ -60,19 +110,16 @@ export function TopBar() {
         {/* Search */}
         <button
           onClick={() => dispatch({ type: 'OPEN_SEARCH' })}
-          className="flex items-center gap-2 px-3 py-1.5 bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#4f6a96] hover:border-[#243552] hover:text-[#8fa3c8] transition-all"
+          className="flex items-center gap-2 px-3 py-1.5 bg-tv-bg-raised border border-tv-border rounded-[3px] text-[11px] text-tv-text-muted hover:border-tv-border-med hover:text-tv-text-secondary transition-all"
         >
           <span>Search</span>
-          <span className="font-mono text-[9px] bg-[#0d1424] border border-[#1c2d47] rounded-[2px] px-1 py-0.5">⌘K</span>
+          <span className="font-mono text-[9px] bg-tv-bg-panel border border-tv-border rounded-[2px] px-1 py-0.5">⌘K</span>
         </button>
 
         {/* Action plan count */}
         <button
-          onClick={() => {
-            const el = document.getElementById('section-action-plan')
-            el?.scrollIntoView({ behavior: 'smooth' })
-          }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#111b2e] border border-[#1c2d47] rounded-[3px] text-[11px] text-[#8fa3c8] hover:border-[#2563eb] transition-all"
+          onClick={() => document.getElementById('section-action-plan')?.scrollIntoView({ behavior: 'smooth' })}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-tv-bg-raised border border-tv-border rounded-[3px] text-[11px] text-tv-text-secondary hover:border-[#2563eb] transition-all"
         >
           <span>☑</span>
           <span className="font-mono text-[10px]">Plan</span>
@@ -82,6 +129,9 @@ export function TopBar() {
             </span>
           )}
         </button>
+
+        {/* Theme toggle */}
+        <ThemeToggle />
       </div>
     </header>
   )
@@ -95,14 +145,12 @@ export function LeftNav() {
 
   function scrollToSection(id: string) {
     const el = document.getElementById(`section-${id}`)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
+    if (el) el.scrollIntoView({ behavior: 'smooth' })
     dispatch({ type: 'SET_ACTIVE_SECTION', section: id })
   }
 
   return (
-    <nav className="fixed left-0 top-12 bottom-0 w-[220px] z-[200] flex flex-col bg-[#0d1424] border-r border-[#1c2d47] overflow-y-auto">
+    <nav className="fixed left-0 top-12 bottom-0 w-[220px] z-[200] flex flex-col bg-tv-bg-panel border-r border-tv-border overflow-y-auto">
       <div className="py-3">
         {NAV_ITEMS.map((item) => {
           const isActive = activeSection === item.id
@@ -114,8 +162,8 @@ export function LeftNav() {
               className={cn(
                 'w-full flex items-center gap-2.5 px-4 py-2 text-left transition-all border-l-[3px]',
                 isActive
-                  ? 'bg-[#0a1a3a] text-[#f0f4ff] border-l-[#2563eb]'
-                  : 'text-[#4f6a96] border-l-transparent hover:bg-[#111b2e] hover:text-[#8fa3c8] hover:border-l-[#243552]'
+                  ? 'bg-tv-accent-bg text-tv-text-primary border-l-[#2563eb]'
+                  : 'text-tv-text-muted border-l-transparent hover:bg-tv-bg-raised hover:text-tv-text-secondary hover:border-l-tv-border-med'
               )}
             >
               <span className="text-[14px] w-4 flex-shrink-0">{item.icon}</span>
@@ -132,9 +180,9 @@ export function LeftNav() {
         })}
       </div>
 
-      <div className="mt-auto px-4 py-4 border-t border-[#1c2d47]">
-        <div className="text-[9px] text-[#4f6a96] font-mono uppercase tracking-widest">AIOP Platform</div>
-        <div className="text-[9px] text-[#4f6a96] font-mono mt-0.5">Confidential · Feb–Mar 2026</div>
+      <div className="mt-auto px-4 py-4 border-t border-tv-border">
+        <div className="text-[9px] text-tv-text-muted font-mono uppercase tracking-widest">AIOP Platform</div>
+        <div className="text-[9px] text-tv-text-muted font-mono mt-0.5">Confidential · Feb–Mar 2026</div>
       </div>
     </nav>
   )
@@ -174,7 +222,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-[#080d1a] text-[#f0f4ff]">
+    <div className="min-h-screen bg-tv-bg-deep text-tv-text-primary">
       <TopBar />
       <LeftNav />
       <ScrollSpy />

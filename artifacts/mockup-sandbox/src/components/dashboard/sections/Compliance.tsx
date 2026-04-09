@@ -4,9 +4,9 @@ import { SectionHeading, FindingIdBadge, ComplianceStatusBadge, SeverityBadge } 
 import { cn } from '../../../lib/utils'
 
 const TIMELINE_CLS: Record<string, string> = {
-  '0–30 days':   'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]',
-  '30–90 days':  'text-[#f97316] bg-[#1c1002] border-[#7c2d12]',
-  '90–180 days': 'text-[#f59e0b] bg-[#1a1408] border-[#78350f]',
+  '0–30 days':   'text-[#ef4444] bg-tv-sev-crit-bg border-[#7f1d1d]',
+  '30–90 days':  'text-[#f97316] bg-tv-sev-high-bg border-[#7c2d12]',
+  '90–180 days': 'text-[#f59e0b] bg-tv-sev-med-bg border-[#78350f]',
 }
 
 const CONTROL_STATUS_URGENCY: Record<string, string> = {
@@ -42,26 +42,26 @@ export function ComplianceSection() {
       {/* Audit summary strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         {[
-          { value: complianceGaps.length, label: 'Total Gaps', color: '#f0f4ff', border: '#1c2d47', bg: '#0a1020' },
+          { value: complianceGaps.length, label: 'Total Gaps', color: 'var(--tv-text-primary)', border: 'var(--tv-border)', bg: 'var(--tv-bg-base)' },
           { value: criticalGaps,          label: 'Critical Gaps',   color: '#ef4444', border: '#7f1d1d', bg: '#1f0a0d' },
           { value: highGaps,              label: 'High Gaps',       color: '#f97316', border: '#7c2d12', bg: '#1c1002' },
           { value: atRiskFrameworks,      label: 'At-Risk Frameworks', color: '#f59e0b', border: '#78350f', bg: '#1a1408' },
         ].map(stat => (
           <div key={stat.label} className="border rounded-md px-4 py-3" style={{ background: stat.bg, borderColor: stat.border }}>
             <p className="font-mono font-bold text-[22px] leading-none mb-1" style={{ color: stat.color }}>{stat.value}</p>
-            <p className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">{stat.label}</p>
+            <p className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">{stat.label}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
         {/* Framework posture */}
-        <div className="bg-[#0a1020] border border-[#1c2d47] rounded-md overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0d1424] border-b border-[#1c2d47] flex items-center gap-2">
-            <span className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">Framework Posture</span>
-            <span className="font-mono text-[7px] text-[#0891b2] bg-[#0a1020] border border-[#164e63] rounded-[2px] px-1.5 py-0.5">indicative</span>
+        <div className="bg-tv-bg-base border border-tv-border rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-tv-bg-panel border-b border-tv-border flex items-center gap-2">
+            <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Framework Posture</span>
+            <span className="font-mono text-[7px] text-[#0891b2] bg-tv-bg-base border border-[#164e63] rounded-[2px] px-1.5 py-0.5">indicative</span>
           </div>
-          <div className="divide-y divide-[#1c2d47]">
+          <div className="divide-y divide-tv-border">
             {compliancePosture.map((item) => {
               const gapsForFramework = complianceGaps.filter(g =>
                 g.complianceRequirement.toLowerCase().includes(item.framework.split(' ')[0].toLowerCase()) ||
@@ -76,17 +76,17 @@ export function ComplianceSection() {
                   key={item.framework}
                   className={cn(
                     'px-4 py-3 border-l-[3px]',
-                    statusUrgency ? 'border-l-[#dc2626]' : item.completionPct < 60 ? 'border-l-[#d97706]' : 'border-l-[#1c2d47]'
+                    statusUrgency ? 'border-l-[#dc2626]' : item.completionPct < 60 ? 'border-l-[#d97706]' : 'border-l-tv-border'
                   )}
                 >
                   <div className="flex items-start justify-between mb-1.5 gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[12px] font-semibold text-[#f0f4ff]">{item.framework}</span>
+                        <span className="text-[12px] font-semibold text-tv-text-primary">{item.framework}</span>
                         <ComplianceStatusBadge status={item.status} />
                       </div>
                       {item.statusDetail && (
-                        <p className="text-[9px] text-[#4f6a96] mt-0.5">Controls: {item.statusDetail}</p>
+                        <p className="text-[9px] text-tv-text-muted mt-0.5">Controls: {item.statusDetail}</p>
                       )}
                     </div>
                     {/* Gap counts */}
@@ -98,14 +98,14 @@ export function ComplianceSection() {
                               const firstGap = gapsForFramework.find(g => g.severity === 'CRITICAL')
                               if (firstGap) dispatch({ type: 'SELECT_FINDING', id: firstGap.findingId })
                             }}
-                            className="text-[8px] font-bold text-[#ef4444] bg-[#1f0a0d] border border-[#7f1d1d] rounded-[2px] px-1.5 py-0.5 hover:bg-[#3f0d12] transition-colors"
+                            className="text-[8px] font-bold text-[#ef4444] bg-tv-sev-crit-bg border border-[#7f1d1d] rounded-[2px] px-1.5 py-0.5 hover:bg-tv-sev-crit-dark transition-colors"
                             title="View critical gap finding"
                           >
                             {critCount} crit
                           </button>
                         )}
                         {highCount > 0 && (
-                          <span className="text-[8px] font-bold text-[#f97316] bg-[#1c1002] border border-[#7c2d12] rounded-[2px] px-1.5 py-0.5">
+                          <span className="text-[8px] font-bold text-[#f97316] bg-tv-sev-high-bg border border-[#7c2d12] rounded-[2px] px-1.5 py-0.5">
                             {highCount} high
                           </span>
                         )}
@@ -113,7 +113,7 @@ export function ComplianceSection() {
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-[5px] bg-[#162038] rounded-full overflow-hidden">
+                    <div className="flex-1 h-[5px] bg-tv-bg-hover rounded-full overflow-hidden">
                       <div
                         className={cn('h-full rounded-full transition-all',
                           item.completionPct < 30 ? 'bg-[#dc2626]' :
@@ -123,7 +123,7 @@ export function ComplianceSection() {
                         style={{ width: `${item.completionPct}%` }}
                       />
                     </div>
-                    <span className="font-mono text-[10px] text-[#8fa3c8] w-8 text-right shrink-0">{item.completionPct}%</span>
+                    <span className="font-mono text-[10px] text-tv-text-secondary w-8 text-right shrink-0">{item.completionPct}%</span>
                   </div>
                 </div>
               )
@@ -132,18 +132,18 @@ export function ComplianceSection() {
         </div>
 
         {/* Control status */}
-        <div className="bg-[#0a1020] border border-[#1c2d47] rounded-md overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0d1424] border-b border-[#1c2d47] flex items-center justify-between">
-            <span className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">Control Implementation Status</span>
+        <div className="bg-tv-bg-base border border-tv-border rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-tv-bg-panel border-b border-tv-border flex items-center justify-between">
+            <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Control Implementation Status</span>
             {notStartedControls > 0 && (
-              <span className="font-mono text-[8px] text-[#ef4444] bg-[#1f0a0d] border border-[#7f1d1d] rounded-[2px] px-1.5 py-0.5">
+              <span className="font-mono text-[8px] text-[#ef4444] bg-tv-sev-crit-bg border border-[#7f1d1d] rounded-[2px] px-1.5 py-0.5">
                 {notStartedControls} NOT STARTED
               </span>
             )}
           </div>
-          <div className="divide-y divide-[#1c2d47]">
+          <div className="divide-y divide-tv-border">
             {complianceControls.map((item) => {
-              const urgencyCls = CONTROL_STATUS_URGENCY[item.status] ?? 'border-l-[#1c2d47]'
+              const urgencyCls = CONTROL_STATUS_URGENCY[item.status] ?? 'border-l-tv-border'
               return (
                 <div
                   key={item.control}
@@ -151,7 +151,7 @@ export function ComplianceSection() {
                 >
                   <div className="flex items-center justify-between mb-1.5 gap-2">
                     <div className="min-w-0">
-                      <span className="text-[11px] font-medium text-[#f0f4ff]">{item.control}</span>
+                      <span className="text-[11px] font-medium text-tv-text-primary">{item.control}</span>
                       {item.status === 'NOT STARTED' && (
                         <span className="ml-2 text-[8px] text-[#ef4444] font-bold uppercase">⚠ Immediate Action</span>
                       )}
@@ -159,7 +159,7 @@ export function ComplianceSection() {
                     <ComplianceStatusBadge status={item.status} />
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-[4px] bg-[#162038] rounded-full overflow-hidden">
+                    <div className="flex-1 h-[4px] bg-tv-bg-hover rounded-full overflow-hidden">
                       <div
                         className={cn('h-full rounded-full transition-all',
                           item.completionPct < 10 ? 'bg-[#dc2626]' :
@@ -169,7 +169,7 @@ export function ComplianceSection() {
                         style={{ width: `${item.completionPct}%` }}
                       />
                     </div>
-                    <span className="font-mono text-[10px] text-[#8fa3c8] w-8 text-right shrink-0">{item.completionPct}%</span>
+                    <span className="font-mono text-[10px] text-tv-text-secondary w-8 text-right shrink-0">{item.completionPct}%</span>
                   </div>
                 </div>
               )
@@ -180,26 +180,26 @@ export function ComplianceSection() {
 
       {/* Gap register — audit workbench */}
       {complianceGaps.length > 0 && (
-        <div className="bg-[#0a1020] border border-[#1c2d47] rounded-md overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0d1424] border-b border-[#1c2d47] flex items-center justify-between">
+        <div className="bg-tv-bg-base border border-tv-border rounded-md overflow-hidden">
+          <div className="px-4 py-2.5 bg-tv-bg-panel border-b border-tv-border flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[8px] text-[#4f6a96] uppercase tracking-widest">Compliance Gap Register</span>
-              <span className="font-mono text-[8px] text-[#2d4268]">— click finding to inspect · Add to Plan to track remediation</span>
+              <span className="font-mono text-[8px] text-tv-text-muted uppercase tracking-widest">Compliance Gap Register</span>
+              <span className="font-mono text-[8px] text-tv-text-subtle">— click finding to inspect · Add to Plan to track remediation</span>
             </div>
-            <span className="font-mono text-[8px] text-[#4f6a96]">{complianceGaps.length} gaps</span>
+            <span className="font-mono text-[8px] text-tv-text-muted">{complianceGaps.length} gaps</span>
           </div>
 
-          <div className="divide-y divide-[#1c2d47]">
+          <div className="divide-y divide-tv-border">
             {complianceGaps.map((gap, i) => {
               const finding = findingForGap(gap.findingId)
               const isInPlan = !!actionPlan[gap.findingId]
-              const tlCls = TIMELINE_CLS[gap.timeline] ?? 'text-[#8fa3c8] bg-[#111b2e] border-[#1c2d47]'
+              const tlCls = TIMELINE_CLS[gap.timeline] ?? 'text-tv-text-secondary bg-tv-bg-raised border-tv-border'
               const severityBorderColor = gap.severity === 'CRITICAL' ? '#dc2626' : gap.severity === 'HIGH' ? '#ea580c' : '#d97706'
 
               return (
                 <div
                   key={i}
-                  className="px-4 py-3 hover:bg-[#0d1628] transition-colors"
+                  className="px-4 py-3 hover:bg-tv-bg-hover transition-colors"
                   style={{ borderLeft: `3px solid ${severityBorderColor}22` }}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -213,13 +213,13 @@ export function ComplianceSection() {
                         />
                         <span className={cn(
                           'font-mono text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-[2px] border',
-                          gap.severity === 'CRITICAL' ? 'text-[#ef4444] bg-[#1f0a0d] border-[#7f1d1d]' :
-                          gap.severity === 'HIGH'     ? 'text-[#f97316] bg-[#1c1002] border-[#7c2d12]' :
-                          'text-[#f59e0b] bg-[#1a1408] border-[#78350f]'
+                          gap.severity === 'CRITICAL' ? 'text-[#ef4444] bg-tv-sev-crit-bg border-[#7f1d1d]' :
+                          gap.severity === 'HIGH'     ? 'text-[#f97316] bg-tv-sev-high-bg border-[#7c2d12]' :
+                          'text-[#f59e0b] bg-tv-sev-med-bg border-[#78350f]'
                         )}>
                           {gap.severity}
                         </span>
-                        <span className="text-[9px] font-mono text-[#3b82f6] bg-[#0a1a3a] border border-[#1e4da6] rounded-[2px] px-1.5 py-0.5">
+                        <span className="text-[9px] font-mono text-[#3b82f6] bg-tv-accent-bg border border-tv-accent rounded-[2px] px-1.5 py-0.5">
                           {gap.complianceRequirement}
                         </span>
                         <span className={cn('font-mono text-[8px] font-bold border rounded-[2px] px-1.5 py-0.5', tlCls)}>
@@ -231,21 +231,21 @@ export function ComplianceSection() {
                       {finding && (
                         <button
                           onClick={() => dispatch({ type: 'SELECT_FINDING', id: gap.findingId })}
-                          className="text-[11px] font-medium text-[#f0f4ff] hover:text-[#93c5fd] transition-colors text-left mb-1"
+                          className="text-[11px] font-medium text-tv-text-primary hover:text-tv-accent-text transition-colors text-left mb-1"
                         >
                           {finding.title}
                         </button>
                       )}
 
                       {/* Row 3: Gap description */}
-                      <p className="text-[10px] text-[#8fa3c8] mb-1.5" title={gap.gapDescription}>
+                      <p className="text-[10px] text-tv-text-secondary mb-1.5" title={gap.gapDescription}>
                         {gap.gapDescription}
                       </p>
 
                       {/* Row 4: Evidence needed */}
                       <div className="flex items-start gap-1.5">
-                        <span className="font-mono text-[8px] text-[#4f6a96] shrink-0 mt-0.5">Evidence needed:</span>
-                        <span className="text-[9px] text-[#4f6a96] italic">{gap.requiredEvidence}</span>
+                        <span className="font-mono text-[8px] text-tv-text-muted shrink-0 mt-0.5">Evidence needed:</span>
+                        <span className="text-[9px] text-tv-text-muted italic">{gap.requiredEvidence}</span>
                       </div>
                     </div>
 
@@ -256,8 +256,8 @@ export function ComplianceSection() {
                         className={cn(
                           'px-2.5 py-1.5 rounded-[3px] border text-[9px] font-semibold transition-all whitespace-nowrap',
                           isInPlan
-                            ? 'bg-[#03160a] text-[#22c55e] border-[#14532d]'
-                            : 'bg-[#0a1020] text-[#4f6a96] border-[#1c2d47] hover:border-[#1e4da6] hover:text-[#93c5fd]'
+                            ? 'bg-tv-sev-low-bg text-[#22c55e] border-[#14532d]'
+                            : 'bg-tv-bg-base text-tv-text-muted border-tv-border hover:border-tv-accent hover:text-tv-accent-text'
                         )}
                       >
                         {isInPlan ? '✓ In Plan' : '+ Plan'}

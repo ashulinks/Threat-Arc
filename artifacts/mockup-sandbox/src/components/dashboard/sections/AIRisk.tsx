@@ -20,18 +20,18 @@ export function AIRiskSection() {
         {aiRiskDomains.map(domain => {
           const t = getSeverityTokens(domain.grade)
           return (
-            <div key={domain.id} className={cn('bg-[#0d1424] border rounded-md overflow-hidden', t.border)}>
+            <div key={domain.id} className={cn('bg-tv-bg-panel border rounded-md overflow-hidden', t.border)}>
               {/* Header */}
               <div className={cn('px-4 py-3 border-b flex items-center justify-between', t.bgCard, t.border)}>
                 <div className="flex items-center gap-2">
                   <SeverityBadge severity={domain.grade} />
-                  <span className="text-[13px] font-bold text-[#f0f4ff]">{domain.title}</span>
+                  <span className="text-[13px] font-bold text-tv-text-primary">{domain.title}</span>
                 </div>
-                <span className="text-[10px] text-[#4f6a96]">{domain.findingCount} finding{domain.findingCount !== 1 ? 's' : ''}</span>
+                <span className="text-[10px] text-tv-text-muted">{domain.findingCount} finding{domain.findingCount !== 1 ? 's' : ''}</span>
               </div>
 
               {/* Items */}
-              <div className="divide-y divide-[#1c2d47]">
+              <div className="divide-y divide-tv-border">
                 {domain.items.map((item, i) => {
                   const st = getSeverityTokens(item.severity)
                   const isClickable = !!item.linkedFindingId
@@ -41,14 +41,14 @@ export function AIRiskSection() {
                       onClick={() => isClickable && dispatch({ type: 'SELECT_FINDING', id: item.linkedFindingId! })}
                       className={cn(
                         'flex items-center gap-3 px-4 py-2.5 transition-colors',
-                        i % 2 === 0 ? 'bg-[#0d1424]' : 'bg-[#080d1a]',
-                        isClickable ? 'cursor-pointer hover:bg-[#162038]' : 'cursor-default'
+                        i % 2 === 0 ? 'bg-tv-bg-panel' : 'bg-tv-bg-deep',
+                        isClickable ? 'cursor-pointer hover:bg-tv-bg-hover' : 'cursor-default'
                       )}
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] text-[#8fa3c8] truncate">{item.label}</span>
-                          {item._gap && <span className="text-[#4f6a96] text-[9px]" title={item._gap}>★</span>}
+                          <span className="text-[11px] text-tv-text-secondary truncate">{item.label}</span>
+                          {item._gap && <span className="text-tv-text-muted text-[9px]" title={item._gap}>★</span>}
                           {isClickable && <span className="text-[9px] text-[#3b82f6]">→</span>}
                         </div>
                         <ProgressBar value={item.score} max={25} severity={item.severity} height={2} className="mt-1 max-w-[120px]" />
@@ -68,7 +68,7 @@ export function AIRiskSection() {
         })}
       </div>
 
-      <div className="mt-3 flex items-center gap-3 text-[10px] text-[#4f6a96]">
+      <div className="mt-3 flex items-center gap-3 text-[10px] text-tv-text-muted">
         <span>Score = Likelihood × Impact (max 25)</span>
         <span>·</span>
         <span>★ Indicative data — tracing to report in progress</span>

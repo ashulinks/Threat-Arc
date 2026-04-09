@@ -40,15 +40,15 @@ export function RiskMatrixSection() {
         subtitle="Asset risk exposure by severity — click any cell to filter findings"
       />
 
-      <div className="bg-[#0d1424] border border-[#1c2d47] rounded-md overflow-hidden overflow-x-auto">
+      <div className="bg-tv-bg-panel border border-tv-border rounded-md overflow-hidden overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="bg-[#111b2e]">
-              <th className="px-4 py-3 border-b border-r border-[#1c2d47] text-left min-w-[180px]">
-                <span className="font-mono text-[9px] text-[#4f6a96] uppercase tracking-widest">Asset / Severity</span>
+            <tr className="bg-tv-bg-raised">
+              <th className="px-4 py-3 border-b border-r border-tv-border text-left min-w-[180px]">
+                <span className="font-mono text-[9px] text-tv-text-muted uppercase tracking-widest">Asset / Severity</span>
               </th>
               {colSeverities.map(sev => (
-                <th key={sev} className="px-4 py-3 border-b border-r border-[#1c2d47] last:border-r-0 text-center min-w-[100px]">
+                <th key={sev} className="px-4 py-3 border-b border-r border-tv-border last:border-r-0 text-center min-w-[100px]">
                   <span className={cn('font-mono text-[9px] font-bold uppercase tracking-widest', SEV_HEADER[sev])}>
                     {sev}
                   </span>
@@ -58,10 +58,10 @@ export function RiskMatrixSection() {
           </thead>
           <tbody>
             {riskMatrixRows.map((row, ri) => (
-              <tr key={row.asset} className={cn('border-b border-[#1c2d47] last:border-b-0', ri % 2 === 0 ? 'bg-[#0d1424]' : 'bg-[#080d1a]')}>
-                <td className="px-4 py-3 border-r border-[#1c2d47]">
-                  <p className="text-[12px] font-medium text-[#f0f4ff]">{row.asset}</p>
-                  <p className="text-[10px] text-[#4f6a96] mt-0.5">{row.assetDetail}</p>
+              <tr key={row.asset} className={cn('border-b border-tv-border last:border-b-0', ri % 2 === 0 ? 'bg-tv-bg-panel' : 'bg-tv-bg-deep')}>
+                <td className="px-4 py-3 border-r border-tv-border">
+                  <p className="text-[12px] font-medium text-tv-text-primary">{row.asset}</p>
+                  <p className="text-[10px] text-tv-text-muted mt-0.5">{row.assetDetail}</p>
                 </td>
                 {row.cells.map((cell) => {
                   const s = SEV_STYLE[cell.severity]
@@ -71,14 +71,14 @@ export function RiskMatrixSection() {
                       key={cell.severity}
                       onClick={() => handleCellClick(cell.severity, cell.count)}
                       className={cn(
-                        'px-4 py-3 border-r border-[#1c2d47] last:border-r-0 text-center transition-all',
+                        'px-4 py-3 border-r border-tv-border last:border-r-0 text-center transition-all',
                         hasFindings ? `${s.bg} ${s.border} cursor-pointer hover:outline hover:outline-1 hover:outline-[#2563eb]` : 'cursor-default',
                       )}
                     >
-                      <p className={cn('font-bold text-[22px] leading-none', hasFindings ? s.text : 'text-[#2d4268]')}>
+                      <p className={cn('font-bold text-[22px] leading-none', hasFindings ? s.text : 'text-tv-text-subtle')}>
                         {cell.count}
                       </p>
-                      <p className="text-[9px] text-[#4f6a96] mt-0.5 uppercase">Issues</p>
+                      <p className="text-[9px] text-tv-text-muted mt-0.5 uppercase">Issues</p>
                     </td>
                   )
                 })}
@@ -88,7 +88,7 @@ export function RiskMatrixSection() {
         </table>
       </div>
 
-      <p className="mt-2 text-[10px] text-[#4f6a96]">
+      <p className="mt-2 text-[10px] text-tv-text-muted">
         Click any non-zero cell to filter the findings table by that severity level
       </p>
     </section>
